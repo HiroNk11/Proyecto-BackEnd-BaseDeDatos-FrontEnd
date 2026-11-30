@@ -136,3 +136,23 @@ for (const client of ["ComercioPedidos/frontend", "comercio-pedidos-mobile"]) {
     assert.equal(attempt.keyFor({...order, clienteId: 2}), "key-3");
   });
 }
+
+const reports = await load("ComercioPedidos/frontend", "reports");
+test("reports: UTC quick ranges include both edges across month/year/leap boundaries", () => {
+  assert.deepEqual(reports.reportRange(7, new Date("2026-01-03T01:00:00Z")), {desde:"2025-12-28",hasta:"2026-01-03"});
+  assert.deepEqual(reports.reportRange(1, new Date("2026-11-30T23:00:00Z")), {desde:"2026-11-30",hasta:"2026-11-30"});
+  assert.deepEqual(reports.reportRange(7, new Date("2024-03-01T12:00:00Z")), {desde:"2024-02-24",hasta:"2024-03-01"});
+});
+test("reports: date errors stop invalid downloads and query preserves optional filters", () => {
+  assert.match(reports.reportFilterError({desde:"2026-11-30",hasta:"2026-11-29"}), /posterior/);
+  assert.match(reports.reportFilterError({desde:"2026-02-30",hasta:"2026-03-01"}), /válidas/);
+  assert.match(reports.reportFilterError({desde:"2020-01-01",hasta:"2026-11-29"}), /366/);
+  assert.equal(reports.reportFilterError({desde:"2026-11-01",hasta:"2026-11-30"}), "");
+  assert.equal(reports.reportParams({desde:"2026-11-01",hasta:"2026-11-30",estado:"Confirmado",productoId:2}).toString(), "desde=2026-11-01&hasta=2026-11-30&estado=Confirmado&productoId=2");
+});
+test("reports: download filenames cannot introduce paths and bars handle empty data", () => {
+  assert.equal(reports.reportFilename('attachment; filename="pedidos-20261101.csv"',"fallback.csv"),"pedidos-20261101.csv");
+  assert.equal(reports.reportFilename('attachment; filename="../../token.csv"',"fallback.csv"),"fallback.csv");
+  assert.equal(reports.reportFilename(undefined,"fallback.csv"),"fallback.csv");
+  assert.equal(reports.reportBar(0,0),0);assert.equal(reports.reportBar(200,100),100);assert.equal(reports.reportBar(25,100),25);
+});

@@ -107,6 +107,18 @@ async function mock(page, state) {
     const resource = url.pathname.toLowerCase();
     if (state.forbid && resource.includes("pedidos"))
       return send(403, { title: "Forbidden", status: 403 });
+    if (resource.startsWith("/api/reportes/")) {
+      state.reportQueries ??= [];state.reportQueries.push(url.search);
+      if(state.reportDenied) return send(403,{status:403,title:"Forbidden"});
+      if(resource.endsWith("/resumen")) return send(200,{periodo:{desde:url.searchParams.get("desde"),hasta:url.searchParams.get("hasta")},totalFacturado:70000,ticketPromedio:35000,cantidadPedidos:6,tasaCancelacion:16.67,itemsStockBajo:1,pedidosPorEstado:[{estado:"Confirmado",cantidad:1,importe:40000},{estado:"Entregado",cantidad:1,importe:30000}],topProductos:[{productoId:1,nombre:"Remera algodón",unidadesVendidas:5,importe:50000,stockPromedio:8,rotacionStock:.625}]});
+      if(resource.endsWith("/exportar")) {
+        state.reportExports=(state.reportExports||0)+1;
+        await new Promise(resolve=>setTimeout(resolve,250));
+        if(state.failReportExport) return send(400,{status:400,title:"Filtro inválido",errors:{Hasta:["Reducí el rango de fechas."]}});
+        const format=url.searchParams.get("formato");
+        return route.fulfill({status:200,headers:{...headers,"Content-Disposition":`attachment; filename="reporte.${format}"`,"Access-Control-Expose-Headers":"Content-Disposition"},contentType:format==="xlsx" ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv; charset=utf-8",body:format==="xlsx" ? Buffer.from("PK\x03\x04fixture") : Buffer.from('\ufeff"Pedido","Fecha UTC"\r\n"1","2026-11-29T12:00:00Z"\r\n')});
+      }
+    }
     if (resource.endsWith("/borrador-ia") && method === "POST") {
       return send(200, {clienteId: 1, parserUtilizado: "fallback", warnings: [], totalEstimado: 37000,
         itemsResueltos: [{textoOriginal:"2 remeras",productoId:1,nombreProducto:"Remera algodón",cantidad:2,stockDisponible:8,precioUnitario:18500,subtotal:37000,estado:"ok",warnings:[],candidatos:[]}],
@@ -697,6 +709,30 @@ async function stage4(browser) {
   }
   console.log("PASS Stage4: draft preview, stock warnings, quantity correction, reviewed checkout, bearer and idempotent retry on Web/Expo.");
 }
+
+async function stage5(browser) {
+  const page=await browser.newPage({viewport:{width:1440,height:1080},acceptDownloads:true});
+  const state=fixtures();const errors=[];page.on("pageerror",e=>errors.push(e.message));await mock(page,state);
+  await page.goto("http://localhost:4175/reportes");await page.getByLabel("Access token").fill(token);await page.getByRole("button",{name:"Usar token y recargar datos",exact:true}).click();
+  await page.getByRole("heading",{name:"Total facturado",exact:true}).waitFor();
+  assert.equal(await page.getByRole("region",{name:"Indicadores operativos"}).getByRole("article").count(),5);
+  await page.getByLabel("Rango de fechas",{exact:true}).selectOption("7");
+  await page.getByRole("heading",{name:"Top 5 productos vendidos",exact:true}).waitFor();
+  await page.getByLabel("Estado del reporte",{exact:true}).selectOption("Confirmado");await page.getByRole("button",{name:"Aplicar filtros",exact:true}).click();await page.getByRole("heading",{name:"Total facturado",exact:true}).waitFor();
+  assert.ok(state.reportQueries.at(-1).includes("estado=Confirmado"));
+  for(const name of ["Exportar Pedidos CSV","Exportar Pedidos Excel","Exportar Movimientos de Stock CSV","Exportar Movimientos de Stock Excel"]) {
+    const waiting=page.waitForEvent("download");await page.getByRole("button",{name,exact:true}).click();const download=await waiting;assert.match(download.suggestedFilename(),/reporte\.(csv|xlsx)$/);assert.equal(await download.failure(),null);
+    await page.getByRole("button",{name,exact:true}).waitFor();
+  }
+  assert.equal(state.reportExports,4);
+  state.failReportExport=true;await page.getByRole("button",{name:"Exportar Pedidos CSV",exact:true}).dblclick();await page.getByText("Hasta: Reducí el rango de fechas.",{exact:true}).waitFor();assert.equal(state.reportExports,5,"Double click created two downloads");state.failReportExport=false;
+  await page.getByLabel("Desde",{exact:true}).fill("2026-12-01");await page.getByLabel("Hasta",{exact:true}).fill("2026-11-01");const before=state.reportQueries.length;await page.getByRole("button",{name:"Aplicar filtros",exact:true}).click();await page.getByText("La fecha desde no puede ser posterior a hasta.",{exact:true}).waitFor();assert.equal(state.reportQueries.length,before);
+  await page.getByLabel("Rango de fechas",{exact:true}).selectOption("30");await page.getByRole("heading",{name:"Total facturado",exact:true}).waitFor();
+  await page.screenshot({path:path.join(output,"web-reportes.png"),fullPage:true});
+  await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Report page overflows mobile width");
+  state.reportDenied=true;await page.getByRole("button",{name:"Actualizar métricas",exact:true}).click();await page.getByText("Acceso restringido",{exact:true}).waitFor();assert.equal(await page.getByRole("button",{name:"Exportar Pedidos CSV",exact:true}).count(),0);
+  assert.deepEqual(errors,[]);await page.close();console.log("PASS Stage5: KPI dashboard, UTC quick ranges, applied filters, four downloads, blob ProblemDetails, double-click guard, invalid dates, 403 and responsive width.");
+}
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   try {
@@ -704,6 +740,7 @@ async function stage4(browser) {
     await mobile(browser);
     await stage3(browser);
     await stage4(browser);
+    await stage5(browser);
   } finally {
     await browser.close();
   }

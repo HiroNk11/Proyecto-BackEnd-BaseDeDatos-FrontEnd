@@ -162,6 +162,51 @@ Local validation passed **106 xUnit cases on SQL Server LocalDB** (37 unit + 69 
 
 The suite covers Spanish parsing, fuzzy/ambiguous variants, duplicate quantities, real-price/stock validation without writes, authenticated ownership, idempotent replay/conflicts/user isolation, concurrent SQL Server requests, outbox creation, HMAC delivery/retry, strict provider payloads and safe fallback on refusal/malformed/incomplete responses. Client core and Playwright checks cover draft correction/transfer and idempotent submission alongside the previous UX regressions. Provider tests use an in-process HTTP handler; no paid API call or production secret is needed.
 
+## Operational Reports & CSV/XLSX Exports — Stage 5
+
+The administrative **Reportes** page combines UTC date presets (Today, Last 7 days, Last 30 days and Custom), optional order-state/product filters, responsive KPI cards, product comparison bars, a state summary and four authenticated download actions. Export buttons use the filters **applied to the displayed dashboard**, retain the existing bearer-token adapter and prevent simultaneous downloads. Download errors, including binary-response `ProblemDetails`, use the shared Spanish error/session handling.
+
+| Operation | Endpoint | Access |
+| --- | --- | --- |
+| Operational KPIs and turnover | `GET /api/reportes/resumen` | `Admin`, `Operador` |
+| Order-line export | `GET /api/reportes/pedidos/exportar?formato=csv` or `xlsx` | `Admin`, `Operador` |
+| Audited inventory export | `GET /api/reportes/movimientos-stock/exportar?formato=csv` or `xlsx` | `Admin`, `Operador` |
+
+All three endpoints accept `desde=YYYY-MM-DD`, `hasta=YYYY-MM-DD`, `estado` (existing Spanish API state) and `productoId`. Dates are inclusive UTC calendar days; internally the upper bound is exclusive midnight of the following day. By default, `hasta` is today UTC and `desde` is 29 days before it. The maximum range is 366 inclusive days; malformed dates, reversed ranges, unknown states, nonpositive product IDs and unsupported export formats return **400 `ProblemDetails`**. `formato` defaults to `csv` and accepts only lowercase `csv` / `xlsx`. Missing/invalid credentials return 401; `Cliente` and other unauthorized roles return 403.
+
+```http
+GET /api/reportes/resumen?desde=2026-11-01&hasta=2026-11-30&productoId=1
+Authorization: Bearer <access-token>
+
+GET /api/reportes/pedidos/exportar?desde=2026-11-01&hasta=2026-11-30&estado=Entregado&formato=xlsx
+Authorization: Bearer <access-token>
+
+GET /api/reportes/movimientos-stock/exportar?desde=2026-11-01&hasta=2026-11-30&productoId=1&formato=csv
+Authorization: Bearer <access-token>
+```
+
+### Metric definitions
+
+- **`totalFacturado`:** sum of persisted line quantities × their historical unit prices for orders currently in **Confirmado or Entregado**, as requested by the operational reporting rule. Pending, InPreparation, Shipped and Cancelled do not contribute. This is an operational amount, not fiscal invoice issuance, profit or accounting revenue.
+- **`ticketPromedio`:** that amount divided by the distinct eligible orders, rounded to two decimal places; multiple lines never count as multiple orders.
+- **`cantidadPedidos` / `pedidosPorEstado`:** distinct matching orders across all selected states. State rows also expose line amounts, which must not be confused with eligible sales revenue.
+- **`tasaCancelacion`:** cancelled matching orders / all matching orders × 100, rounded to two decimals. Empty denominators produce zero.
+- **`topProductos`:** at most five products ordered by eligible units sold, with a stable product-ID tie break, historical-price amounts, `stockPromedio` and `rotacionStock`.
+- **Operational turnover:** eligible units sold / arithmetic mean of opening and closing **available-unit** stock, reconstructed from stock movement balances. The latest balance strictly before each boundary is used; the earliest audited opening balance is the fallback when no prior movement exists. Later replenishments do not change historical closing balances. The ratio is rounded to four decimals and is null without movement history or when average stock is zero. It is neither time-weighted inventory nor cost-based accounting turnover; completeness depends on the recorded audit history.
+- **`itemsStockBajo`:** count of currently active products with `Stock <= StockMinimo`, optionally narrowed by product; independent of historical date/order-state filters.
+
+With `productoId`, only matching lines contribute to amounts and top products; counts/ticket use distinct matching orders. The range filters **order creation dates**, and `estado` checks the **current** order state, not its historical state at the selected end date. Product names are current catalog labels; unit prices remain the order snapshots. The summary's `periodo` echoes the resolved date range.
+
+### File contracts and safety
+
+Order exports contain one row per matching line: order ID, UTC timestamp, customer ID/name, state, product ID/name, quantity, historical unit price and line subtotal. They do not repeat the full order total on every line. Inventory exports contain movement ID, UTC timestamp, product, optional order, movement category, quantity, previous/new stock, reason and responsible user. Inventory date filters apply to movement timestamps. An explicit state filter excludes movements without an order and matches the linked order's current state; without it, receipts and manual adjustments remain included.
+
+CSV uses comma separators, quoted/escaped fields, CRLF and a **UTF-8 BOM** for Excel. Untrusted text beginning with a spreadsheet formula marker or leading control character is prefixed with an apostrophe; legitimate numeric negatives stay numeric. XLSX is a real SpreadsheetML ZIP workbook with numeric cells, inline text (never formulas), frozen headers and an auto-filter; it does **not** receive a CSV BOM. Both formats keep Spanish headers and UTC timestamps ending in `Z`. Responses include attachment filenames, appropriate MIME types and `Cache-Control: no-store`; configured CORS origins may read `Content-Disposition`.
+
+Reads and exports are bounded to **50,000 matching order lines or movements**. Exceeding the limit returns 400 with a request to narrow filters, rather than silently truncating. Export generation is in memory; large batch/background reporting is outside this stage. No new schema, migration, reporting table, order mutation, stock movement or outbox event is introduced.
+
+Stage 5 adds 32 xUnit cases for calculations, filter semantics, historical balances, RBAC and file validation, including an independent CSV parser and XLSX XML/package checks. Client-core and Playwright tests cover UTC presets, applied filters, all four downloads, binary `ProblemDetails`, duplicate-click prevention and responsive layout. Existing Web/Expo and Stage 1–4 regressions remain included.
+
 ## Architecture & Tech Stack
 
 ```mermaid

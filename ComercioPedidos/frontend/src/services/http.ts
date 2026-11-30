@@ -27,14 +27,22 @@ http.interceptors.request.use(async (config) => {
 });
 http.interceptors.response.use(
   (response) => response,
-  (error: unknown) => {
+  async (error: unknown) => {
     if (axios.isAxiosError(error) && error.response) {
       const status = error.response.status;
       reportSession(
         status,
         error.config ? (revisions.get(error.config) ?? -1) : -1,
       );
-      return Promise.reject(parseProblem(status, error.response.data));
+      let body: unknown = error.response.data;
+      if (body instanceof Blob) {
+        try {
+          body = JSON.parse(await body.text()) as unknown;
+        } catch {
+          body = null;
+        }
+      }
+      return Promise.reject(parseProblem(status, body));
     }
     return Promise.reject(new TypeError("No se pudo conectar con la API."));
   },

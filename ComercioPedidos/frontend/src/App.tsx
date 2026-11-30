@@ -1,3 +1,4 @@
+import Reportes from "./pages/Reportes";
 import { Routes, Route } from "react-router-dom";
 import MainLayout from "./components/layout/MainLayout";
 import Inicio from "./pages/Inicio";
@@ -17,6 +18,7 @@ function App() {
         <Route path="/productos" element={<Productos />} />
         <Route path="/clientes" element={<Clientes />} />
         <Route path="/pedidos" element={<Pedidos />} />
+        <Route path="/reportes" element={<Reportes />} />
         <Route path="/movimientos-stock" element={<MovimientosStock />} />
       </Route>
     </Routes>
