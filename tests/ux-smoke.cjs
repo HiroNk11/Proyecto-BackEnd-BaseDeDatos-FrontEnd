@@ -73,6 +73,7 @@ function fixtures() {
     movements: [],
     failAdjust: false,
     creates: 0,
+    keys: [],
     changes: 0,
     failCreate: false,
     forbid: false,
@@ -106,6 +107,11 @@ async function mock(page, state) {
     const resource = url.pathname.toLowerCase();
     if (state.forbid && resource.includes("pedidos"))
       return send(403, { title: "Forbidden", status: 403 });
+    if (resource.endsWith("/borrador-ia") && method === "POST") {
+      return send(200, {clienteId: 1, parserUtilizado: "fallback", warnings: [], totalEstimado: 37000,
+        itemsResueltos: [{textoOriginal:"2 remeras",productoId:1,nombreProducto:"Remera algodón",cantidad:2,stockDisponible:8,precioUnitario:18500,subtotal:37000,estado:"ok",warnings:[],candidatos:[]}],
+        itemsConAdvertencia: [{textoOriginal:"5 buzos",productoId:2,nombreProducto:"Buzo oversize",cantidad:5,stockDisponible:3,precioUnitario:35000,subtotal:175000,estado:"stock_insuficiente",warnings:["Stock insuficiente"],candidatos:[]}],itemsNoReconocidos: []});
+    }
     if (resource.endsWith("/clientes")) return send(200, state.clients);
     if (resource.endsWith("/productos")) return send(200, state.products);
 
@@ -165,7 +171,9 @@ async function mock(page, state) {
     }
     if (method === "POST" && resource.endsWith("/pedidos")) {
       state.creates++;
+      state.keys.push(request.headers()["idempotency-key"]);
       await new Promise((resolve) => setTimeout(resolve, 250));
+      if (state.failCreate === "unavailable") return send(503, {status:503, detail:"El servicio no está disponible. Reintentá."});
       if (state.failCreate)
         return send(400, {
           title: "Validation",
@@ -652,12 +660,50 @@ async function mobile(browser) {
     "PASS Expo Web: 401 recovery, quantity stepper, sticky checkout, single POST, navigation and detail refresh.",
   );
 }
+
+async function stage4(browser) {
+  for (const mobile of [false, true]) {
+    const page = await browser.newPage({viewport: mobile ? {width:390,height:844} : {width:1440,height:1080}});
+    const state = fixtures();await mock(page,state);
+    await page.goto(mobile ? "http://localhost:8087" : "http://localhost:4175/pedidos");
+    await page.getByLabel("Access token").fill(token);
+    await page.getByRole("button",{name:mobile ? "Usar token" : "Usar token y recargar datos",exact:true}).click();
+    await page.getByRole("button",{name:mobile ? "Pedido rápido por texto" : "Crear pedido con asistente",exact:true}).click();
+    if(mobile) await page.getByRole("button",{name:"Cliente Demo",exact:true}).click();
+    else await page.getByLabel("Cliente del borrador",{exact:true}).selectOption("1");
+    await page.getByLabel("Mensaje del cliente",{exact:true}).fill("2 remeras y 5 buzos");
+    await page.getByRole("button",{name:"Generar borrador",exact:true}).click();
+    const transfer=page.getByRole("button",{name:mobile ? "Revisar en carrito" : "Revisar en checkout",exact:true});
+    await page.getByText("Stock insuficiente: hay 3 disponibles",{exact:true}).waitFor();
+    assert.equal(await transfer.isDisabled(),true);
+    assert.equal(state.creates,0,"Draft must not create order");
+    await page.getByLabel("Cantidad del ítem 2",{exact:true}).fill("2");
+    assert.equal(await transfer.isEnabled(),true);
+    await page.screenshot({path:path.join(output,mobile ? "mobile-asistente.png" : "web-asistente.png"),fullPage:true});
+    await transfer.click();
+    if(mobile) await page.getByRole("button",{name:"Crear pedido",exact:true}).click();
+    else {
+      // A transient failure must keep the same idempotency key for an unchanged retry.
+      state.failCreate="unavailable";
+      await page.getByRole("button",{name:"Crear pedido",exact:true}).click();
+      await page.getByRole("button",{name:"Crear pedido",exact:true}).waitFor();
+      state.failCreate=false;
+      await page.getByRole("button",{name:"Crear pedido",exact:true}).click();
+    }
+    await page.getByText(mobile ? "Pedido #11 creado." : "Pedido creado. El stock fue actualizado.",{exact:true}).waitFor();
+    assert.ok(state.keys[0],"Missing Idempotency-Key");
+    if(!mobile) assert.equal(state.keys[0],state.keys[1],"Retry rotated key");
+    await page.close();
+  }
+  console.log("PASS Stage4: draft preview, stock warnings, quantity correction, reviewed checkout, bearer and idempotent retry on Web/Expo.");
+}
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   try {
     await web(browser);
     await mobile(browser);
     await stage3(browser);
+    await stage4(browser);
   } finally {
     await browser.close();
   }

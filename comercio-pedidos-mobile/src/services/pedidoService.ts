@@ -28,11 +28,15 @@ export async function obtenerPedidos(
 
   return datos as PedidosPaginados;
 }
-export async function crearPedido(datos: CrearPedido): Promise<number> {
+export async function crearPedido(
+  datos: CrearPedido,
+  idempotencyKey?: string,
+): Promise<number> {
   const respuesta = await fetch(`${API_URL}/pedidos`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
     },
     body: JSON.stringify(datos),
   });
@@ -49,11 +53,31 @@ export async function crearPedido(datos: CrearPedido): Promise<number> {
 }
 
 export type AccionPedido =
-  "confirmar" | "preparar" | "enviar" | "entregar" | "cancelar";
+  | "confirmar"
+  | "preparar"
+  | "enviar"
+  | "entregar"
+  | "cancelar";
 
 export async function cambiarEstadoPedido(
   pedidoId: number,
   accion: AccionPedido,
 ): Promise<void> {
   await fetch(`${API_URL}/pedidos/${pedidoId}/${accion}`, { method: "PUT" });
+}
+
+export async function generarBorrador(
+  texto: string,
+  clienteId: number,
+): Promise<import("../models/OrderDraft").OrderDraft> {
+  const response = await fetch(
+    `${API_URL}/pedidos/borrador-ia`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ texto, clienteId }),
+    },
+    65000,
+  );
+  return response.json() as Promise<import("../models/OrderDraft").OrderDraft>;
 }

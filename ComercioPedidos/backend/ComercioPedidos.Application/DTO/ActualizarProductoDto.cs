@@ -15,7 +15,7 @@ namespace ComercioPedidos.Application.DTO
         public string? Descripcion { get; set; } // Optional property, can be null
 
         [Required(ErrorMessage = "Precio is required.")] // Ensure that the price is provided
-        [Range(typeof(decimal), "0.01", "9999999999999999.99", ErrorMessage = "El precio está fuera del rango permitido.")]
+        [Range(typeof(decimal), "0.01", "9999999999999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true, ErrorMessage = "El precio está fuera del rango permitido.")]
         [Importe] // Ensure that the price is greater than 0
         public decimal Precio { get; set; }
 

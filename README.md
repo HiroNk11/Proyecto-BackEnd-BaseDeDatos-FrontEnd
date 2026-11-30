@@ -45,6 +45,123 @@ For older clients, the existing delivery endpoint still accepts `Confirmed → D
 - Inventory history and adjustment forms with mandatory reasons and the version read by the client.
 - Expo cart with a fixed summary, touch-friendly quantity controls, stock limits and order tracking with pull-to-refresh.
 
+## AI Order Drafting, Idempotency & n8n Webhooks
+
+### Review first, transact only on confirmation
+
+**The assistant never creates an order, writes to the database or reserves stock.** Web's **Crear pedido con asistente** and Expo's **Pedido rápido por texto** turn a customer's message into a reviewable draft. Correct quantities, choose ambiguous variants or remove unresolved lines, then transfer the draft to the existing checkout. Only `POST /api/pedidos` performs the transactional reservation, using current database prices and stock.
+
+`POST /api/pedidos/borrador-ia` requires a valid bearer token and the same `Admin` / `Operador` / owning `Cliente` policy as order creation. The customer ID is checked before parsing. Requests are limited to 4,000 characters, 100 draft lines and 400 active catalog entries, with 10 draft requests per authenticated subject per minute **per API instance** (429 `ProblemDetails` above that limit).
+
+```http
+POST /api/pedidos/borrador-ia
+Authorization: Bearer <access-token>
+Content-Type: application/json
+
+{"texto":"Necesito 3 remeras negras talle L y 2 buzos grises M","clienteId":1}
+```
+
+Example response for a catalog with three available T-shirts and one available hoodie:
+
+```json
+{
+  "clienteId": 1,
+  "itemsResueltos": [{
+    "textoOriginal": "Necesito 3 remeras negras talle L",
+    "productoId": 1, "nombreProducto": "Remera negra L",
+    "cantidad": 3, "stockDisponible": 3, "precioUnitario": 12000,
+    "subtotal": 36000, "estado": "ok", "warnings": [], "candidatos": []
+  }],
+  "itemsConAdvertencia": [{
+    "textoOriginal": "2 buzos grises M",
+    "productoId": 2, "nombreProducto": "Buzo gris M",
+    "cantidad": 2, "stockDisponible": 1, "precioUnitario": 30000,
+    "subtotal": 60000, "estado": "stock_insuficiente",
+    "warnings": ["Stock insuficiente: pediste 2, hay 1 disponibles. Ajustá la cantidad o quitá el ítem."],
+    "candidatos": []
+  }],
+  "itemsNoReconocidos": [],
+  "totalEstimado": 36000,
+  "parserUtilizado": "fallback",
+  "warnings": []
+}
+```
+
+`totalEstimado` includes only resolved lines without warnings. Ambiguous lines include `candidatos` with actual IDs, names, prices and available stock; unknown products have no accepted ID. Repeated product lines are combined before availability checks. Quantities are never silently reduced. Both clients block transfer until every remaining line is valid, and the checkout revalidates again against the server.
+
+### Configurable parser, deterministic business validation
+
+- **No key required:** `DeterministicOrderDraftParser` automatically handles development/demo/CI when `AiAssistant:ApiKey` is empty. It normalizes Spanish accents, plurals, quantities, sizes and colors and uses conservative one-edit fuzzy matching. It is a bounded catalog matcher, not a general language model; ambiguous requests require user selection.
+- **Optional OpenAI provider:** `OpenAiOrderDraftParser` uses the Responses API with strict JSON Schema Structured Outputs and `store: false`. Only active catalog IDs, names, extracted size/color labels and prices accompany the user text. It has no tools, database access or order-writing capability. Product variants are labels extracted from the existing product name/description; no separate SKU/variant tables were introduced.
+- **Always deterministic:** the application refreshes active products after parsing, rejects invented/inactive IDs, calculates actual prices and totals and checks stock. Provider refusals, invalid/incomplete output, timeouts and HTTP errors fall back locally with a visible warning. Caller cancellation is preserved.
+- **Privacy:** do not paste personal, payment or sensitive information into messages. With an external provider configured, the text and minimal catalog leave the server. Keys remain server-side; no client environment variable contains an AI secret. HTTP redirects are disabled for provider and webhook clients.
+
+The implementation follows [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses). Run the following from `ComercioPedidos/backend/ComercioPedidos.API` after initializing User Secrets as described below. Replace placeholders locally; do not commit real values:
+
+```powershell
+dotnet user-secrets set "AiAssistant:Provider" "OpenAI"
+dotnet user-secrets set "AiAssistant:ApiKey" "<server-side-api-key>"
+dotnet user-secrets set "AiAssistant:Model" "gpt-4.1-mini"
+dotnet user-secrets set "AiAssistant:BaseUrl" "https://api.openai.com/v1/"
+```
+
+| Setting / environment variable | Default / behavior |
+| --- | --- |
+| `AiAssistant__Provider` | `OpenAI`; set `Fallback` to force local parsing |
+| `AiAssistant__ApiKey` | Empty: local parser; never configure in Vite/Expo |
+| `AiAssistant__Model` | `gpt-4.1-mini`; must support strict Structured Outputs |
+| `AiAssistant__BaseUrl` | `https://api.openai.com/v1/`; HTTPS, no embedded credentials/query/fragment |
+| `AiAssistant__TimeoutSeconds` | `20`, configurable from 1 to 60; clients allow up to 65 seconds for drafting |
+| `Webhooks__Enabled` | `false`; events still accumulate transactionally while delivery is disabled |
+| `Webhooks__Url` | Empty; one trusted, fixed HTTPS endpoint when enabled |
+| `Webhooks__SigningKey` | Empty: unsigned; set a server-side shared secret to enable HMAC |
+| `Webhooks__AllowLocalHttp` | `false`; loopback HTTP only with explicit opt-in in `Development` |
+| `Webhooks__TimeoutSeconds` | `10` per delivery attempt |
+| `Webhooks__MaxAttempts` | `8`; exhausted events remain in the outbox as `Agotado` |
+| `Webhooks__PollSeconds` / `Webhooks__BatchSize` | `5` seconds / `10` events |
+
+### Retry-safe order creation
+
+```http
+POST /api/pedidos
+Authorization: Bearer <access-token>
+Idempotency-Key: 39ee42d3-9058-4d4a-bdf6-a582b1c383e4
+Content-Type: application/json
+
+{"clienteId":1,"detalles":[{"productoId":1,"cantidad":3}]}
+```
+
+The existing response is preserved: **201 Created**, numeric order ID and its `Location` header. The optional key accepts 1–128 ASCII letters/digits or `._:-`. A binary-collated unique `(UsuarioId, IdempotencyKey)` index serializes concurrent identical requests. The SHA-256 fingerprint normalizes line ordering and duplicate products. An identical payload returns the original ID/response without another stock movement; changed payload returns **409** `ProblemDetails`. Failed transactions do not consume the key. Keys are isolated by authenticated `sub` (or name identifier).
+
+Web and Expo create cryptographically random keys, retain the same key for an unchanged retry after failure, and rotate on payload edits or successful completion. The attempt is held in memory; closing/reloading the checkout starts another attempt, so check order history after an uncertain result before starting over. Clients that omit the header retain their existing behavior. Records have no automatic expiration; plan retention deliberately rather than deleting replay protection during active retry windows.
+
+### Transactional outbox and n8n delivery
+
+Migration `AiDraftIdempotencyAndOutbox` adds **IdempotencyRecords** and **OutboxEvents** with replay/dispatch indexes and no changes to existing order/inventory tables. Apply it with the same EF migration command in Local Setup below.
+
+`PedidoConfirmado` is recorded only on the successful transition into `Confirmado`. `StockBajoDetectado` is recorded when an active product crosses into `Stock <= StockMinimo`, including threshold/activation changes; an active product created already low also emits it. Remaining below the threshold does not emit on every update. These events commit with their business operation. The hosted dispatcher sends outside that transaction, so an unavailable receiver cannot undo an order or stock adjustment.
+
+```json
+{
+  "eventId": "435ea165-d81e-494b-8930-226a758fce25",
+  "eventType": "PedidoConfirmado",
+  "fechaUtc": "2026-11-30T12:00:00Z",
+  "data": {"pedidoId": 42, "clienteId": 1, "total": 36000, "estado": "Confirmado"}
+}
+```
+
+`StockBajoDetectado.data` contains `productoId`, `stockAnterior`, `stockNuevo` and `stockMinimo`. Headers include `X-Webhook-Id`, `X-Webhook-Event`, `X-Webhook-Attempt` and, when configured, `X-Webhook-Signature: sha256=<lowercase-hex>`, computed over the exact UTF-8 request body using HMAC-SHA256.
+
+For n8n, configure a POST Webhook using its production URL, preserve the raw body for signature verification, verify HMAC with the shared secret using constant-time comparison, and deduplicate by `eventId` in durable storage before side effects. Route by `eventType` to notifications or replenishment workflows, then acknowledge with a 2xx response only after durable acceptance. Never grant the drafting model credentials for order creation.
+
+Delivery is **at least once**, not exactly once: a worker can stop after the receiver accepted an event but before marking it sent. Atomic expiring leases prevent simultaneous workers from claiming the same attempt; bounded exponential backoff retries non-2xx responses and network errors (5 seconds initially, capped at 5 minutes). Monitor `Pendiente`, `EnProceso`, `Enviado` and `Agotado`. After fixing a receiver, an operator may deliberately requeue exhausted events while retaining their EventId; no administrative requeue API or UI is exposed in this stage. [n8n Webhook documentation](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/).
+
+### Stage 4 verification
+
+Local validation passed **106 xUnit cases on SQL Server LocalDB** (37 unit + 69 integration, including migration upgrades and concurrency), **18 client-core cases**, Web/Expo Playwright regressions, strict TypeScript/lint, Web production bundling and Expo exports for Android/iOS/Web. The SQLite CI lane intentionally skips the three SQL Server-only migration/concurrency cases.
+
+The suite covers Spanish parsing, fuzzy/ambiguous variants, duplicate quantities, real-price/stock validation without writes, authenticated ownership, idempotent replay/conflicts/user isolation, concurrent SQL Server requests, outbox creation, HMAC delivery/retry, strict provider payloads and safe fallback on refusal/malformed/incomplete responses. Client core and Playwright checks cover draft correction/transfer and idempotent submission alongside the previous UX regressions. Provider tests use an in-process HTTP handler; no paid API call or production secret is needed.
+
 ## Architecture & Tech Stack
 
 ```mermaid
@@ -254,6 +371,7 @@ GitHub Actions validates backend builds/tests with SQLite and Windows LocalDB, p
 | --- | --- | --- |
 | List / create / inspect orders | `GET/POST /api/pedidos`, `GET /api/pedidos/{id}` | Staff; customers only within their ownership |
 | Confirm / prepare / ship / deliver | `PUT /api/pedidos/{id}/confirmar`, `/preparar`, `/enviar`, `/entregar` | `Admin`, `Operador` |
+| Read-only AI draft | `POST /api/pedidos/borrador-ia` | Staff or owning customer |
 | Cancel and release stock | `PUT /api/pedidos/{id}/cancelar` | Staff or the owning customer |
 | Audited inventory adjustment | `POST /api/productos/{id}/ajustes-stock` | `Admin`, `Operador` |
 | Paginated stock history | `GET /api/productos/{id}/movimientos-stock` | `Admin`, `Operador` |

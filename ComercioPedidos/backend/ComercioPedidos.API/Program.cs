@@ -1,3 +1,7 @@
+using ComercioPedidos.API;
+using ComercioPedidos.Application.Rules;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 using ComercioPedidos.API.Exceptions;
 using ComercioPedidos.API.Security;
 using ComercioPedidos.API.Validation;
@@ -24,6 +28,19 @@ builder.Services.AddScoped<IPedidoService, PedidoService>();
 builder.Services.AddScoped<IStockService, StockService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddOptions<AiAssistantOptions>().Bind(builder.Configuration.GetSection("AiAssistant")).Validate(o => o.IsValid(), "Configuración del asistente IA inválida.").ValidateOnStart();
+builder.Services.AddOptions<WebhookOptions>().Bind(builder.Configuration.GetSection("Webhooks")).Validate(o => o.IsValid(builder.Environment.IsDevelopment()), "Configuración de webhooks inválida.").ValidateOnStart();
+builder.Services.AddHttpClient<OpenAiOrderDraftParser>().ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton<DeterministicOrderDraftParser>();
+builder.Services.AddScoped<IOrderDraftParser, ConfiguredOrderDraftParser>();
+builder.Services.AddScoped<IOrderDraftService, OrderDraftService>();
+builder.Services.AddHttpClient<OutboxDispatcher>().ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddHostedService<OutboxHostedService>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy("ai-drafts", context => RateLimitPartition.GetFixedWindowLimiter(context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    options.OnRejected = async (context, token) => { context.HttpContext.Response.StatusCode = 429; await context.HttpContext.Response.WriteAsJsonAsync(ApiProblems.Create(context.HttpContext, 429, "Demasiados borradores. Esperá un minuto antes de reintentar."), options: (System.Text.Json.JsonSerializerOptions?)null, contentType: "application/problem+json", cancellationToken: token); };
+});
 builder.Services.AddControllers(options => options.Filters.Add<RequestValidationFilter>()).AddJsonOptions(options => options.JsonSerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow);
 builder.Services.Configure<ApiBehaviorOptions>(options => options.InvalidModelStateResponseFactory = context =>
 {
@@ -79,7 +96,7 @@ if (!app.Environment.IsEnvironment("Testing"))
 app.UseExceptionHandler();
 app.UseStatusCodePages(async context => { var response = context.HttpContext.Response; await response.WriteAsJsonAsync(ApiProblems.Create(context.HttpContext, response.StatusCode, response.StatusCode == 404 ? "El recurso solicitado no existe." : "La solicitud no pudo procesarse."), options: (System.Text.Json.JsonSerializerOptions?)null, contentType: "application/problem+json"); });
 if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing")) app.UseHttpsRedirection();
-app.UseCors("Frontend"); app.UseAuthentication(); app.UseAuthorization();
+app.UseCors("Frontend"); app.UseAuthentication(); app.UseRateLimiter(); app.UseAuthorization();
 if (app.Environment.IsDevelopment()) { app.UseSwagger(); app.UseSwaggerUI(); }
 app.MapControllers(); app.Run();
 public partial class Program { }

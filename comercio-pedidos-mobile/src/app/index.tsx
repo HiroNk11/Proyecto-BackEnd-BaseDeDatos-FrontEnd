@@ -1,3 +1,5 @@
+import OrderDraftModal from "../components/OrderDraftModal";
+import type { CrearPedido } from "../models/Pedido";
 import { availability } from "../lib/lifecycle";
 import NuevoPedidoModal from "../components/NuevoPedidoModal";
 import ResourceState from "../components/ResourceState";
@@ -10,6 +12,8 @@ import type { Producto } from "../models/Producto";
 import { obtenerProductos } from "../services/productoService";
 
 export default function ProductosScreen() {
+  const [assisting, setAssisting] = useState(false);
+  const [initialDraft, setInitialDraft] = useState<CrearPedido | undefined>();
   const [checkout, setCheckout] = useState(false);
   const [success, setSuccess] = useState("");
   const [productos, setProductos] = useState<Producto[]>([]);
@@ -68,9 +72,19 @@ export default function ProductosScreen() {
             <Pressable
               accessibilityRole="button"
               style={styles.botonReintentar}
-              onPress={() => setCheckout(true)}
+              onPress={() => {
+                setInitialDraft(undefined);
+                setCheckout(true);
+              }}
             >
               <Text style={styles.botonTexto}>Armar pedido</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              style={styles.botonReintentar}
+              onPress={() => setAssisting(true)}
+            >
+              <Text style={styles.botonTexto}>Pedido rápido por texto</Text>
             </Pressable>
             {success.length > 0 && (
               <Text accessibilityRole="alert" style={{ color: "#226445" }}>
@@ -143,8 +157,19 @@ export default function ProductosScreen() {
           </View>
         )}
       />
+      {assisting && (
+        <OrderDraftModal
+          onClose={() => setAssisting(false)}
+          onCheckout={(order) => {
+            setInitialDraft(order);
+            setAssisting(false);
+            setCheckout(true);
+          }}
+        />
+      )}
       {checkout && (
         <NuevoPedidoModal
+          initialDraft={initialDraft}
           onCerrar={() => setCheckout(false)}
           onCreado={(id) => {
             setCheckout(false);

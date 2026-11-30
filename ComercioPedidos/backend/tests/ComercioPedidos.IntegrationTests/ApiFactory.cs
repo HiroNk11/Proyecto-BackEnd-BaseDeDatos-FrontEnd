@@ -22,6 +22,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<DbContextOptions<ComercioPedidosDbContext>>();
@@ -68,7 +69,7 @@ public sealed class TestAuthenticationHandler(IOptionsMonitor<AuthenticationSche
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         if (!Request.Headers.TryGetValue("X-Test-Role", out var role)) return Task.FromResult(AuthenticateResult.NoResult());
-        var claims = new List<Claim> { new("sub", "test-user"), new("role", role.ToString()) };
+        var claims = new List<Claim> { new("sub", Request.Headers["X-Test-User"].FirstOrDefault() ?? "test-user"), new("role", role.ToString()) };
         foreach (var id in Request.Headers["X-Test-Cliente"]) if (id is not null) claims.Add(new("cliente_id", id));
         var identity = new ClaimsIdentity(claims, Scheme.Name, "sub", "role");
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)));

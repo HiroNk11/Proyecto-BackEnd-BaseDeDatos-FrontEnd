@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ComercioPedidos.Application.DTO;
 using ComercioPedidos.Application.Entitites;
 using ComercioPedidos.Application.Services;
@@ -35,10 +36,36 @@ public sealed class PedidoService(ComercioPedidosDbContext context, IStockServic
         return pedido is null ? null : Map(pedido);
     }
 
-    public async Task<int> CrearPedidoAsync(CrearPedidoDto dto)
+    public async Task<int> CrearPedidoAsync(CrearPedidoDto dto, string? idempotencyKey = null)
+    {
+        OrderRequestFingerprint.ValidateKey(idempotencyKey);
+        if (idempotencyKey is null) return await CreateCoreAsync(dto, null);
+        if (string.IsNullOrWhiteSpace(user.Id) || user.Id == "sistema" || user.Id.Length > 200) throw new ReglaNegocioException("La sesión debe tener un identificador estable para usar idempotencia.");
+        var hash = OrderRequestFingerprint.Hash(dto);
+        var existing = await context.IdempotencyRecords.AsNoTracking().SingleOrDefaultAsync(r => r.UsuarioId == user.Id && r.IdempotencyKey == idempotencyKey);
+        if (existing is not null) return Replay(existing, hash);
+        try { return await CreateCoreAsync(dto, new() { IdempotencyKey = idempotencyKey, UsuarioId = user.Id, RequestHash = hash, CreatedAtUtc = DateTime.UtcNow }); }
+        catch (DbUpdateException)
+        {
+            // A competing request may have committed the same unique key. The failed
+            // transaction has already rolled back; never retry a stock write blindly.
+            context.ChangeTracker.Clear();
+            var committed = await context.IdempotencyRecords.AsNoTracking().SingleOrDefaultAsync(r => r.UsuarioId == user.Id && r.IdempotencyKey == idempotencyKey);
+            if (committed is not null) return Replay(committed, hash);
+            throw;
+        }
+    }
+    private static int Replay(IdempotencyRecord record, string hash)
+    {
+        if (record.RequestHash != hash) throw new ConflictoException("La Idempotency-Key ya se usó con otro pedido. Usá una clave nueva para datos distintos.");
+        if (record.PedidoId is null || record.ResponsePayload != JsonSerializer.Serialize(record.PedidoId.Value)) throw new ConflictoException("El pedido con esta clave todavía no está disponible. Reintentá con la misma clave.");
+        return record.PedidoId.Value;
+    }
+    private async Task<int> CreateCoreAsync(CrearPedidoDto dto, IdempotencyRecord? record)
     {
         var detalles = PedidoRules.NormalizarDetalles(dto);
         await using var tx = await context.Database.BeginTransactionAsync();
+        if (record is not null) { context.IdempotencyRecords.Add(record); await context.SaveChangesAsync(); }
         var cliente = await context.Clientes.SingleOrDefaultAsync(c => c.Id == dto.ClienteId)
             ?? throw new NotFoundException("El cliente no existe.");
         if (!cliente.Activo) throw new ReglaNegocioException("El cliente no está activo.");
@@ -60,6 +87,7 @@ public sealed class PedidoService(ComercioPedidosDbContext context, IStockServic
         await context.SaveChangesAsync();
         foreach (var (producto, cantidad) in productos) stockService.RegistrarSalida(producto, cantidad, "Venta", pedido.Id);
         await context.SaveChangesAsync();
+        if (record is not null) { record.PedidoId = pedido.Id; record.ResponsePayload = JsonSerializer.Serialize(pedido.Id); await context.SaveChangesAsync(); }
         await tx.CommitAsync();
         return pedido.Id;
     }
@@ -96,8 +124,13 @@ public sealed class PedidoService(ComercioPedidosDbContext context, IStockServic
     }
     private static PedidoDto Map(Pedido p) => new()
     {
-        Id = p.Id, ClienteId = p.ClienteId, NombreCliente = $"{p.Cliente?.Nombre} {p.Cliente?.Apellido}".Trim(), Fecha = p.Fecha, Estado = p.Estado.ToString(), Total = p.Total,
-        Historial = p.Historial.OrderBy(h => h.FechaUtc).ThenBy(h => h.Id).Select(h => new HistorialEstadoPedidoDto { Id=h.Id, EstadoAnterior=h.EstadoAnterior?.ToString(), EstadoNuevo=h.EstadoNuevo.ToString(), FechaUtc=DateTime.SpecifyKind(h.FechaUtc, DateTimeKind.Utc), UsuarioId=h.UsuarioId }).ToList(),
+        Id = p.Id,
+        ClienteId = p.ClienteId,
+        NombreCliente = $"{p.Cliente?.Nombre} {p.Cliente?.Apellido}".Trim(),
+        Fecha = p.Fecha,
+        Estado = p.Estado.ToString(),
+        Total = p.Total,
+        Historial = p.Historial.OrderBy(h => h.FechaUtc).ThenBy(h => h.Id).Select(h => new HistorialEstadoPedidoDto { Id = h.Id, EstadoAnterior = h.EstadoAnterior?.ToString(), EstadoNuevo = h.EstadoNuevo.ToString(), FechaUtc = DateTime.SpecifyKind(h.FechaUtc, DateTimeKind.Utc), UsuarioId = h.UsuarioId }).ToList(),
         Detalles = p.Detalles.Select(d => new DetallePedidoDto { ProductoId = d.ProductoId, NombreProducto = d.Producto?.Nombre ?? string.Empty, Cantidad = d.Cantidad, PrecioUnitario = d.PrecioUnitario, Subtotal = d.Cantidad * d.PrecioUnitario }).ToList()
     };
 }

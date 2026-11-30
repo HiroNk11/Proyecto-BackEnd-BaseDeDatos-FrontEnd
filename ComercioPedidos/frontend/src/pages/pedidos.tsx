@@ -1,3 +1,5 @@
+import OrderDraftAssistant from "../components/OrderDraftAssistant";
+import { createOrderAttempt } from "../lib/orderDraft";
 import { useCallback, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { Pedido, CrearPedido } from "../models/Pedido";
@@ -64,6 +66,8 @@ export default function Pedidos() {
   const clients = useResource(obtenerClientes);
   const products = useResource(obtenerProductos);
   const [selected, setSelected] = useState<Pedido | null>(null);
+  const [assisting, setAssisting] = useState(false);
+  const attempt = useRef(createOrderAttempt(() => crypto.randomUUID()));
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState<CrearPedido>(initial);
   const [intent, setIntent] = useState<{ id: number; action: Action } | null>(
@@ -83,6 +87,7 @@ export default function Pedidos() {
     });
   }
   function openCreate() {
+    attempt.current.complete();
     setDraft({ clienteId: 0, detalles: [{ productoId: 0, cantidad: 1 }] });
     setError("");
     setCreating(true);
@@ -106,7 +111,8 @@ export default function Pedidos() {
     setProcessing(true);
     setError("");
     try {
-      await crearPedido(draft);
+      await crearPedido(draft, attempt.current.keyFor(draft));
+      attempt.current.complete();
       setCreating(false);
       setSuccess("Pedido creado. El stock fue actualizado.");
       orders.refresh();
@@ -154,6 +160,13 @@ export default function Pedidos() {
           <h1>Pedidos</h1>
           <p>Revisá cada operación y mantené su estado al día.</p>
         </div>
+        <button
+          className="btn btn-secondary"
+          disabled={clients.loading || !!clients.error}
+          onClick={() => setAssisting(true)}
+        >
+          Crear pedido con asistente
+        </button>
         <button className="btn btn-primary" onClick={openCreate}>
           Nuevo pedido
         </button>
@@ -440,6 +453,19 @@ export default function Pedidos() {
           procesando={processing}
           onConfirmar={() => void execute()}
           onCancelar={() => setIntent(null)}
+        />
+      )}
+      {assisting && (
+        <OrderDraftAssistant
+          clients={clients.data || []}
+          onClose={() => setAssisting(false)}
+          onCheckout={(order) => {
+            attempt.current.complete();
+            setDraft(order);
+            setAssisting(false);
+            setCreating(true);
+            setError("");
+          }}
         />
       )}
       {creating && (

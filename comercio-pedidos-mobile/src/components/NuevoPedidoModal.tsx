@@ -1,3 +1,7 @@
+import * as Crypto from "expo-crypto";
+import { createOrderAttempt } from "../lib/orderDraft";
+import type { CrearPedido } from "../models/Pedido";
+import OrderDraftModal from "./OrderDraftModal";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -21,6 +25,7 @@ import { availability } from "../lib/lifecycle";
 import { errorMessage } from "../lib/problem";
 import ResourceState from "./ResourceState";
 interface Props {
+  initialDraft?: CrearPedido;
   onCerrar: () => void;
   onCreado: (id: number) => void;
 }
@@ -29,16 +34,29 @@ const money = (amount: number) =>
     amount,
   );
 
-export default function NuevoPedidoModal({ onCerrar, onCreado }: Props) {
+export default function NuevoPedidoModal({
+  onCerrar,
+  onCreado,
+  initialDraft,
+}: Props) {
   const [clients, setClients] = useState<Cliente[]>([]);
   const [products, setProducts] = useState<Producto[]>([]);
-  const [client, setClient] = useState<number | null>(null);
-  const [quantities, setQuantities] = useState<Record<number, number>>({});
+  const [client, setClient] = useState<number | null>(
+    initialDraft?.clienteId ?? null,
+  );
+  const [quantities, setQuantities] = useState<Record<number, number>>(
+    Object.fromEntries(
+      initialDraft?.detalles.map((item) => [item.productoId, item.cantidad]) ||
+        [],
+    ),
+  );
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const attempt = useRef(createOrderAttempt(() => Crypto.randomUUID()));
+  const [assisting, setAssisting] = useState(false);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     let active = true;
@@ -93,13 +111,15 @@ export default function NuevoPedidoModal({ onCerrar, onCreado }: Props) {
     setBusy(true);
     setError("");
     try {
-      const id = await crearPedido({
+      const payload: CrearPedido = {
         clienteId: client,
         detalles: selected.map((p) => ({
           productoId: p.id,
           cantidad: quantities[p.id],
         })),
-      });
+      };
+      const id = await crearPedido(payload, attempt.current.keyFor(payload));
+      attempt.current.complete();
       onCreado(id);
     } catch (failure) {
       setError(errorMessage(failure));
@@ -108,6 +128,23 @@ export default function NuevoPedidoModal({ onCerrar, onCreado }: Props) {
       setBusy(false);
     }
   }
+  if (assisting)
+    return (
+      <OrderDraftModal
+        onClose={() => setAssisting(false)}
+        onCheckout={(order) => {
+          setClient(order.clienteId);
+          setQuantities(
+            Object.fromEntries(
+              order.detalles.map((item) => [item.productoId, item.cantidad]),
+            ),
+          );
+          attempt.current.complete();
+          setError("");
+          setAssisting(false);
+        }}
+      />
+    );
   return (
     <Modal
       visible
@@ -140,6 +177,14 @@ export default function NuevoPedidoModal({ onCerrar, onCreado }: Props) {
             contentContainerStyle={s.content}
             keyboardShouldPersistTaps="handled"
           >
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy}
+              style={s.close}
+              onPress={() => setAssisting(true)}
+            >
+              <Text style={s.link}>Pedido rápido por texto</Text>
+            </Pressable>
             {loading || loadError ? (
               <ResourceState
                 loading={loading}

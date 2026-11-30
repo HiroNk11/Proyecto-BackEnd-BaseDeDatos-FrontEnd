@@ -108,3 +108,31 @@ for (const client of ["ComercioPedidos/frontend", "comercio-pedidos-mobile"]) {
     unsubscribe();
   });
 }
+
+for (const client of ["ComercioPedidos/frontend", "comercio-pedidos-mobile"]) {
+  const core = await load(client, "orderDraft");
+  const item = {productoId: 1, nombreProducto: "Remera L", cantidad: 2, stockDisponible: 3, precioUnitario: 100, candidatos: [], warnings: [], estado: "ok"};
+  test(`${client}: draft excludes unresolved and excessive quantities from checkout`, () => {
+    assert.equal(core.draftReview([item]).valid, true);
+    assert.equal(core.draftReview([{...item, cantidad: 4}]).valid, false);
+    assert.equal(core.draftReview([{...item, productoId: null}]).valid, false);
+    assert.throws(() => core.toCheckout(1, [{...item, cantidad: 4}]));
+    assert.equal(core.draftReview([item, item]).valid, false);
+    assert.equal(core.draftReview([{...item, cantidad: 1.5}]).valid, false);
+  });
+  test(`${client}: explicit variant and quantity edits produce reviewable checkout`, () => {
+    const selected = core.selectCandidate({...item, productoId: null}, {productoId: 2, nombreProducto: "Remera M", precioUnitario: 120, stockDisponible: 8});
+    assert.equal(core.draftReview([selected]).total, 240);
+    assert.deepEqual(core.toCheckout(3, [selected]), {clienteId: 3, detalles: [{productoId: 2, cantidad: 2}]});
+  });
+  test(`${client}: identical retry reuses idempotency key; edits and successful completion rotate it`, () => {
+    let generated = 0;
+    const attempt = core.createOrderAttempt(() => `key-${++generated}`);
+    const order = {clienteId: 1, detalles: [{productoId: 1, cantidad: 1}, {productoId: 2, cantidad: 2}]};
+    assert.equal(attempt.keyFor(order), "key-1");
+    assert.equal(attempt.keyFor({...order, detalles: [...order.detalles].reverse()}), "key-1");
+    assert.equal(attempt.keyFor({...order, clienteId: 2}), "key-2");
+    attempt.complete();
+    assert.equal(attempt.keyFor({...order, clienteId: 2}), "key-3");
+  });
+}

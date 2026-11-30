@@ -25,6 +25,7 @@ public class ProductoService : IProductoService
     }
     public async Task<Producto> CrearProducto(CrearProductoDto productoDto)
     {
+        await using var tx = await _context.Database.BeginTransactionAsync();
         var producto = new Producto
         {
             Nombre = productoDto.Nombre,
@@ -37,6 +38,8 @@ public class ProductoService : IProductoService
         _context.Productos.Add(producto);
         if (productoDto.Stock > 0) _stock.RegistrarEntrada(producto, productoDto.Stock, productoDto.MotivoStock ?? "Stock inicial del producto");
         await _context.SaveChangesAsync();
+        if (producto.Activo && producto.Stock <= producto.StockMinimo) { _context.OutboxEvents.Add(OutboxFactory.LowStock(producto, 0)); await _context.SaveChangesAsync(); }
+        await tx.CommitAsync();
         return producto;
     }
     public async Task<Producto?> ActualizarProducto(int id, ActualizarProductoDto productoDto)

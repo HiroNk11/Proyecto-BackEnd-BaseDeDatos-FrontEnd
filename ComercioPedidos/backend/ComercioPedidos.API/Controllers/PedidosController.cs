@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using ComercioPedidos.API.Security;
 using ComercioPedidos.Application.DTO;
@@ -15,38 +17,39 @@ namespace ComercioPedidos.API.Controllers
     public class PedidosController : ControllerBase
     {
         private readonly IPedidoService _pedidoService;
-        public PedidosController(IPedidoService pedidoService)
+        private readonly IOrderDraftService _draftService;
+        public PedidosController(IPedidoService pedidoService, IOrderDraftService draftService)
         {
-            _pedidoService = pedidoService;
+            _pedidoService = pedidoService; _draftService = draftService;
         }
         [HttpGet]
         public async Task<ActionResult<IEnumerable<PedidoDto>>> GetPedidos(
          EstadoPedido? estado
-        ,int? clienteId
-        ,DateTime? fechaDesde
-        ,DateTime? fechaHasta
-        ,int pagina = 1
-        ,int tamanioPagina = 10)
+        , int? clienteId
+        , DateTime? fechaDesde
+        , DateTime? fechaHasta
+        , int pagina = 1
+        , int tamanioPagina = 10)
         {
-         if (!Policies.IsStaff(User))
-         {
-             var ownId = Policies.ClienteId(User);
-             if (ownId is null || clienteId.HasValue && clienteId != ownId) return Forbid();
-             clienteId = ownId;
-         }
-         var pedidos = await _pedidoService.ObtenerPedidosAsync(
-             estado
-             , clienteId
-             , fechaDesde
-             , fechaHasta
-             , pagina
-             , tamanioPagina);
-         return Ok(pedidos);
+            if (!Policies.IsStaff(User))
+            {
+                var ownId = Policies.ClienteId(User);
+                if (ownId is null || clienteId.HasValue && clienteId != ownId) return Forbid();
+                clienteId = ownId;
+            }
+            var pedidos = await _pedidoService.ObtenerPedidosAsync(
+                estado
+                , clienteId
+                , fechaDesde
+                , fechaHasta
+                , pagina
+                , tamanioPagina);
+            return Ok(pedidos);
         }
         [HttpGet("{id}")]
         public async Task<ActionResult<PedidoDto>> GetPedido(int id)
         {
-          var pedido = await _pedidoService.ObtenerPedidoPorIdAsync(id);
+            var pedido = await _pedidoService.ObtenerPedidoPorIdAsync(id);
 
             if (pedido == null)
             {
@@ -57,10 +60,10 @@ namespace ComercioPedidos.API.Controllers
             return Ok(pedido);
         }
         [HttpPost]
-        public async Task<ActionResult<int>> CrearPedido(CrearPedidoDto pedido)
+        public async Task<ActionResult<int>> CrearPedido(CrearPedidoDto pedido, [FromHeader(Name = "Idempotency-Key"), RegularExpression("^[A-Za-z0-9._:-]{1,128}$")] string? idempotencyKey = null)
         {
             if (!Policies.Owns(User, pedido.ClienteId)) return Forbid();
-            var pedidoId = await _pedidoService.CrearPedidoAsync(pedido);
+            var pedidoId = await _pedidoService.CrearPedidoAsync(pedido, idempotencyKey);
 
             return CreatedAtAction(
                 nameof(GetPedido),
@@ -69,6 +72,13 @@ namespace ComercioPedidos.API.Controllers
             );
         }
 
+        [HttpPost("borrador-ia")]
+        [EnableRateLimiting("ai-drafts")]
+        public async Task<ActionResult<OrderDraftDto>> Borrador(CreateOrderDraftRequest request, CancellationToken cancellationToken)
+        {
+            if (!Policies.Owns(User, request.ClienteId)) return Forbid();
+            return Ok(await _draftService.CreateAsync(request, cancellationToken));
+        }
         [HttpPut("{id}/cancelar")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]

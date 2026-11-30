@@ -10,6 +10,7 @@ export { setAccessTokenProvider } from "../lib/session";
 export async function authorizedFetch(
   url: string,
   init: RequestInit = {},
+  timeoutMs = 15000,
 ): Promise<Response> {
   const revision = getSessionSnapshot().revision;
   const headers = new Headers(init.headers);
@@ -21,7 +22,7 @@ export async function authorizedFetch(
   const abort = () => controller.abort();
   if (init.signal?.aborted) controller.abort();
   init.signal?.addEventListener("abort", abort, { once: true });
-  const timer = setTimeout(abort, 15000);
+  const timer = setTimeout(abort, timeoutMs);
   try {
     const response = await fetch(url, {
       ...init,

@@ -52,7 +52,10 @@ public sealed class Stage3Tests
     }
 
     [Theory]
-    [InlineData("Pendiente")] [InlineData("Confirmado")] [InlineData("EnPreparacion")] [InlineData("Enviado")]
+    [InlineData("Pendiente")]
+    [InlineData("Confirmado")]
+    [InlineData("EnPreparacion")]
+    [InlineData("Enviado")]
     public async Task CancellationReturnsStockExactlyOnceAndLogsRelease(string state)
     {
         using var factory = new ApiFactory(); using var client = factory.Client();
@@ -163,7 +166,7 @@ public sealed class Stage3Tests
             Assert.Equal(4, (await db.Productos.SingleAsync()).Stock);
             Assert.Equal("historico-desconocido", (await db.MovimientosStock.SingleAsync()).UsuarioId);
             Assert.Equal("migracion-snapshot", (await db.HistorialEstadosPedidos.SingleAsync()).UsuarioId);
-            Assert.Equal(4, (await db.Database.GetAppliedMigrationsAsync()).Count());
+            Assert.Equal(5, (await db.Database.GetAppliedMigrationsAsync()).Count());
         }
         finally { await db.Database.EnsureDeletedAsync(); }
     }

@@ -5,7 +5,7 @@ namespace ComercioPedidos.Application.Services
 {
     public interface IPedidoService
     {
-        Task<int> CrearPedidoAsync(CrearPedidoDto crearPedidoDto);
+        Task<int> CrearPedidoAsync(CrearPedidoDto crearPedidoDto, string? idempotencyKey = null);
         Task<ResultadoPaginado<PedidoDto>> ObtenerPedidosAsync(
         EstadoPedido? estado,
         int? clienteId,
