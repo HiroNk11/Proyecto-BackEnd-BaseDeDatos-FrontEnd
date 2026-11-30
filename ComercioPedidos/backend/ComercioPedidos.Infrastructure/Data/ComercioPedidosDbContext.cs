@@ -1,4 +1,4 @@
-﻿using ComercioPedidos.Application.Entitites;
+using ComercioPedidos.Application.Entitites;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -6,7 +6,7 @@ using System.Text;
 
 namespace ComercioPedidos.Infrastructure.Data
 {
-    public class ComercioPedidosDbContext : DbContext // representa a contexto de la base de datos
+    public partial class ComercioPedidosDbContext : DbContext // representa a contexto de la base de datos
     {
         public ComercioPedidosDbContext(DbContextOptions<ComercioPedidosDbContext> options) //Acá recibiremos la configuración del contexto, entre ella la conexión a SQL Server.
             : base(options) // Le estamos pasando esa configuración a la clase DbContext de Entity Framework.
@@ -18,9 +18,55 @@ namespace ComercioPedidos.Infrastructure.Data
         public DbSet<DetallePedido> DetallesPedidos { get; set; } // Le estamos diciendo a Entity Framework: "Quiero trabajar con una colección de objetos DetallePedido, que estará relacionada con una tabla de detalles de pedidos."
         public DbSet<MovimientoStock> MovimientosStock { get; set; }  // Le estamos diciendo a Entity Framework: "Quiero trabajar con una colección de objetos MovimientoStock, que estará relacionada con una tabla de movimientos de stock."
 
+        public DbSet<HistorialEstadoPedido> HistorialEstadosPedidos { get; set; }
+        public DbSet<IdempotencyRecord> IdempotencyRecords { get; set; }
+        public DbSet<OutboxEvent> OutboxEvents { get; set; }
         public DbSet<Proveedor> Proveedores { get; set; } // 
+        private void PrepareVersions()
+        {
+            ChangeTracker.DetectChanges();
+            PrepareOutboxEvents();
+            foreach (var entry in ChangeTracker.Entries<Producto>().Where(e => e.State is EntityState.Added or EntityState.Modified)) entry.Entity.Version = Guid.NewGuid();
+            foreach (var entry in ChangeTracker.Entries<Pedido>().Where(e => e.State is EntityState.Added or EntityState.Modified)) entry.Entity.Version = Guid.NewGuid();
+            if (ChangeTracker.Entries().Any(e => (e.Entity is MovimientoStock or HistorialEstadoPedido) && e.State is EntityState.Modified or EntityState.Deleted))
+                throw new ComercioPedidos.Application.Exceptions.ReglaNegocioException("El historial de auditoría es de solo anexado.");
+        }
+        public override int SaveChanges(bool acceptAllChangesOnSuccess) { PrepareVersions(); return base.SaveChanges(acceptAllChangesOnSuccess); }
+        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        { PrepareVersions(); return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken); }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.Entity<IdempotencyRecord>(entity =>
+            {
+                entity.Property(x => x.IdempotencyKey).HasMaxLength(128).IsUnicode(false).UseCollation(Database.IsSqlServer() ? "Latin1_General_100_BIN2" : "BINARY");
+                entity.Property(x => x.UsuarioId).HasMaxLength(200).UseCollation(Database.IsSqlServer() ? "Latin1_General_100_BIN2" : "BINARY");
+                entity.Property(x => x.RequestHash).HasMaxLength(64).IsUnicode(false);
+                entity.Property(x => x.ResponsePayload).HasMaxLength(64);
+                entity.HasIndex(x => new { x.UsuarioId, x.IdempotencyKey }).IsUnique();
+                entity.HasOne<Pedido>().WithMany().HasForeignKey(x => x.PedidoId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<OutboxEvent>(entity =>
+            {
+                entity.HasKey(x => x.EventId);
+                entity.Property(x => x.EventType).HasMaxLength(80);
+                entity.Property(x => x.EstadoEnvio).HasMaxLength(20);
+                entity.HasIndex(x => new { x.EstadoEnvio, x.ProximoIntentoUtc });
+            });
+            modelBuilder.Entity<Producto>().Property(p => p.Stock).IsConcurrencyToken();
+            modelBuilder.Entity<Producto>().Property(p => p.Version).IsConcurrencyToken();
+            modelBuilder.Entity<Pedido>().Property(p => p.Version).IsConcurrencyToken();
+            modelBuilder.Entity<MovimientoStock>().Property(m => m.TipoMovimiento).HasConversion<string>().HasMaxLength(40);
+            modelBuilder.Entity<MovimientoStock>().Property(m => m.UsuarioId).HasMaxLength(200);
+            modelBuilder.Entity<MovimientoStock>().HasIndex(m => new { m.ProductoId, m.Fecha, m.Id });
+            modelBuilder.Entity<HistorialEstadoPedido>(entity =>
+            {
+                entity.Property(h => h.EstadoAnterior).HasConversion<string>().HasMaxLength(30);
+                entity.Property(h => h.EstadoNuevo).HasConversion<string>().HasMaxLength(30);
+                entity.Property(h => h.UsuarioId).HasMaxLength(200);
+                entity.HasOne(h => h.Pedido).WithMany(p => p.Historial).HasForeignKey(h => h.PedidoId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasIndex(h => new { h.PedidoId, h.FechaUtc, h.Id });
+            });
+            modelBuilder.Entity<Pedido>().Property(p => p.Estado).IsConcurrencyToken();
             modelBuilder.Entity<Producto>(entity =>
             {
                 entity.HasKey(p => p.Id);

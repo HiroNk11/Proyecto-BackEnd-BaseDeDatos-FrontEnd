@@ -14,6 +14,7 @@ export interface Pedido {
   estado: string;
   total: number;
   detalles: DetallePedido[];
+  historial?: HistorialEstadoPedido[];
 }
 
 export interface ResultadoPaginado<T> {
@@ -34,4 +35,10 @@ export interface CrearPedido {
   detalles: CrearDetallePedido[];
 }
 
-s
+export interface HistorialEstadoPedido {
+  id: number;
+  estadoAnterior: string | null;
+  estadoNuevo: string;
+  fechaUtc: string;
+  usuarioId: string;
+}
