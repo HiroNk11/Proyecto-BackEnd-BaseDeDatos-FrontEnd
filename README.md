@@ -284,6 +284,12 @@ A free-text request resolves against the real catalog and current database price
 
 ![AI order draft showing a valid catalog item, an insufficient-stock warning and checkout blocked pending review](docs/screenshots/05-ai-order-drafting.png)
 
+### Operational reports and exports
+
+Operational KPIs based on historical order prices, product revenue and stock-turnover comparisons, and Admin/Operador-protected CSV/XLSX exports. Captured against the local API with fictional data at 90% page zoom to show the KPI cards, comparisons and download controls together (1440 × 1080, device scale factor 1).
+
+![Operational reporting dashboard with sales KPIs, product comparison bars, order-state summary and CSV/XLSX export controls](docs/screenshots/06-operational-reports.png)
+
 ## Getting Started
 
 ### Prerequisites
