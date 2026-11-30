@@ -233,6 +233,12 @@ Apparel products with size/color labels, current stock, availability badges, low
 
 ![Apparel catalog showing available, low-stock and out-of-stock products](docs/screenshots/05-catalog-stock-availability.png)
 
+### AI-assisted order drafting and stock review
+
+A free-text request resolves against the real catalog and current database prices. Deterministic validation accepts the available T-shirts and flags five requested hoodies against only two in stock, keeping checkout disabled until the warning is corrected. The assistant only returns a reviewable draft: it cannot write orders or reserve stock; those mutations remain in the existing transactional checkout. Captured with the local fallback parser, without an external AI API key.
+
+![AI order draft showing a valid catalog item, an insufficient-stock warning and checkout blocked pending review](docs/screenshots/05-ai-order-drafting.png)
+
 ## Getting Started
 
 ### Prerequisites
