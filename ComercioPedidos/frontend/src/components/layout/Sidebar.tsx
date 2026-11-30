@@ -54,6 +54,14 @@ function Sidebar() {
         >
           Movimientos de stock
         </NavLink>
+        <NavLink
+          to="/reportes"
+          className={({ isActive }) =>
+            isActive ? "nav-link active" : "nav-link"
+          }
+        >
+          Reportes
+        </NavLink>
       </nav>
     </aside>
   );

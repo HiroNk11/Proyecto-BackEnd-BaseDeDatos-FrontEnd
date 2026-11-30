@@ -26,6 +26,7 @@ builder.Services.AddScoped<IProductoService, ProductoService>();
 builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IPedidoService, PedidoService>();
 builder.Services.AddScoped<IStockService, StockService>();
+builder.Services.AddScoped<IReporteService, ReporteService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddOptions<AiAssistantOptions>().Bind(builder.Configuration.GetSection("AiAssistant")).Validate(o => o.IsValid(), "Configuración del asistente IA inválida.").ValidateOnStart();
@@ -81,7 +82,7 @@ builder.Services.AddAuthorization(options =>
 });
 builder.Services.AddEndpointsApiExplorer(); builder.Services.AddSwaggerGen();
 var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
-builder.Services.AddCors(options => options.AddPolicy("Frontend", policy => { if (origins.Length > 0) policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod(); }));
+builder.Services.AddCors(options => options.AddPolicy("Frontend", policy => { if (origins.Length > 0) policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().WithExposedHeaders("Content-Disposition"); }));
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 64 * 1024);
 builder.Logging.AddFilter("Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware", LogLevel.None);
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.None);
