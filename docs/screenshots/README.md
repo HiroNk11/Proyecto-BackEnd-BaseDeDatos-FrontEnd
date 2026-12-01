@@ -7,9 +7,8 @@ These images document the UI refresh on top of Stages 1�6, captured against the 
 | `01-catalog-and-order-flow.png` | Draft order with two catalog items, current availability, quantities and estimated total |
 | `02-orders-management-filters.png` | Orders across all six states with date/customer/state filters |
 | `03-order-status-timeline.png` | Order detail with Pending → Confirmed → In preparation audit entries |
-| `04-inventory-stock-movements.png` | Product at its minimum threshold, a restocking draft and preceding audited adjustments |
+| `04-inventory-stock-movements.png` | Product below its minimum threshold, a restocking draft and preceding audited adjustments |
 | `05-catalog-stock-availability.png` | Apparel catalog with available, low-stock and out-of-stock items |
-
 | `05-ai-order-drafting.png` | Real fallback parser with resolved items and an insufficient-stock warning |
 | `06-operational-reports.png` | Nonzero KPIs, CSV/XLSX exports and comparative product/state panels |
 | `07-payments-and-receipts.png` | Simulated payment preference, payment status and authenticated PDF download action |
