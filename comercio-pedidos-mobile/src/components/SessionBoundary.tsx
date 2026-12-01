@@ -1,3 +1,4 @@
+import { ui } from "@/constants/commerce";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import {
@@ -119,13 +120,13 @@ const s = StyleSheet.create({
     borderColor: "#d5e2e9",
   },
   touch: { minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
-  link: { fontSize: 14, fontWeight: "600", color: "#175b72" },
+  link: { fontSize: 14, fontWeight: "600", color: ui.accentFg },
   form: { gap: 12, paddingBottom: 16 },
   input: {
     borderWidth: 1,
     borderColor: "#b8cad5",
-    backgroundColor: "#fff",
-    color: "#1b2d38",
+    backgroundColor: ui.surface,
+    color: ui.text,
     padding: 12,
     borderRadius: 7,
     fontSize: 16,
@@ -135,9 +136,9 @@ const s = StyleSheet.create({
     minHeight: 46,
     padding: 12,
     borderRadius: 7,
-    backgroundColor: "#175b72",
+    backgroundColor: ui.accent,
   },
-  white: { color: "#fff", fontWeight: "600" },
+  white: { color: ui.onAccent, fontWeight: "600" },
   notice: {
     padding: 18,
     gap: 10,
@@ -146,6 +147,6 @@ const s = StyleSheet.create({
     borderColor: "#ead6a5",
   },
   heading: { fontWeight: "700", fontSize: 17, color: "#76521a" },
-  text: { fontSize: 14, lineHeight: 21, color: "#425d6c" },
+  text: { fontSize: 14, lineHeight: 21, color: ui.muted },
   error: { fontSize: 14, color: "#9e3434" },
 });

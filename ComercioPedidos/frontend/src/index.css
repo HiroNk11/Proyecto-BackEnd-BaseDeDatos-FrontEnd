@@ -18,8 +18,8 @@ body {
     "Segoe UI",
     sans-serif;
 
-  background: #f5f7fb;
-  color: #111827;
+  background: var(--canvas);
+  color: var(--text);
 }
 
 #root {

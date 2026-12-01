@@ -1,3 +1,4 @@
+import { ui } from "@/constants/commerce";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -314,7 +315,7 @@ export default function OrderDraftModal({
   );
 }
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#f5f7fa" },
+  root: { flex: 1, backgroundColor: ui.canvas },
   header: {
     padding: 16,
     flexDirection: "row",
@@ -329,47 +330,48 @@ const s = StyleSheet.create({
     minHeight: 44,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#cbd5e1",
+    borderColor: ui.line,
     borderRadius: 8,
     justifyContent: "center",
   },
-  selected: { backgroundColor: "#dcebf6", borderColor: "#155a8a" },
+  selected: { backgroundColor: ui.surfaceMuted, borderColor: ui.accent },
   input: {
     minHeight: 110,
     textAlignVertical: "top",
     padding: 12,
     borderWidth: 1,
-    borderColor: "#94a3b8",
+    borderColor: ui.muted,
     borderRadius: 8,
-    backgroundColor: "#fff",
+    backgroundColor: ui.surface,
   },
   primary: {
     minHeight: 48,
-    backgroundColor: "#155a8a",
+    backgroundColor: ui.accent,
     padding: 14,
     borderRadius: 8,
     alignItems: "center",
     gap: 8,
   },
   disabled: { opacity: 0.4 },
-  white: { color: "#fff", fontWeight: "700" },
-  warning: { color: "#9a4915" },
-  ok: { color: "#176647" },
-  card: { padding: 16, gap: 10, backgroundColor: "#fff", borderRadius: 12 },
+  white: { color: ui.onAccent, fontWeight: "700" },
+  warning: { color: ui.warningFg },
+  ok: { color: ui.successFg },
+  card: { padding: 16, gap: 10, backgroundColor: ui.surface, borderRadius: 12 },
   row: { flexDirection: "row", gap: 12, alignItems: "center" },
   quantity: {
+    fontVariant: ["tabular-nums"],
     minWidth: 70,
     minHeight: 44,
     textAlign: "center",
     borderWidth: 1,
-    borderColor: "#cbd5e1",
+    borderColor: ui.controlLine,
     borderRadius: 8,
   },
   footer: {
     padding: 16,
     gap: 10,
     borderTopWidth: 1,
-    borderColor: "#dce3ed",
-    backgroundColor: "#fff",
+    borderColor: ui.line,
+    backgroundColor: ui.surface,
   },
 });

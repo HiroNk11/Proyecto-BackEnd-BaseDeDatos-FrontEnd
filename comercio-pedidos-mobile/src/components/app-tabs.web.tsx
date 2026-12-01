@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { ui } from "@/constants/commerce";
 import {
   Tabs,
   TabList,
@@ -19,10 +21,17 @@ function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
   );
 }
 export default function AppTabs() {
+  useEffect(() => {
+    document.title = "ComercioPedidos � Gesti�n comercial";
+  }, []);
   return (
     <Tabs style={s.root}>
       <TabList asChild>
-        <View style={s.nav}>
+        <View
+          style={s.nav}
+          accessibilityRole="tablist"
+          accessibilityLabel="Navegaci�n principal"
+        >
           {[
             { name: "index", href: "/" as const, label: "Productos" },
             { name: "clientes", href: "/clientes" as const, label: "Clientes" },
@@ -45,9 +54,9 @@ const s = StyleSheet.create({
     flexDirection: "row",
     gap: 6,
     padding: 10,
-    backgroundColor: "#fff",
+    backgroundColor: ui.surface,
     borderBottomWidth: 1,
-    borderColor: "#dce5eb",
+    borderColor: ui.line,
   },
   tab: {
     flex: 1,
@@ -58,7 +67,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  active: { backgroundColor: "#e4eff5" },
-  text: { fontSize: 13, color: "#536a78" },
-  selected: { fontWeight: "700", color: "#175b72" },
+  active: { backgroundColor: ui.surfaceMuted },
+  text: { fontSize: 13, color: ui.muted },
+  selected: { fontWeight: "700", color: ui.accentFg },
 });

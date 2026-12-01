@@ -324,12 +324,14 @@ function Productos() {
       <div className="filters-bar">
         <input
           type="text"
+          aria-label="Buscar productos"
           placeholder="Buscar por nombre o descripción..."
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
         />
 
         <select
+          aria-label="Estado de productos"
           value={filtroEstado}
           onChange={(e) => setFiltroEstado(e.target.value)}
         >
@@ -380,11 +382,16 @@ function Productos() {
 
                 return (
                   <tr key={producto.id}>
-                    <td>{producto.nombre}</td>
+                    <td>
+                      <span className="catalog-name">{producto.nombre}</span>
+                      <span className="catalog-reference">
+                        Ref. de catálogo #{producto.id}
+                      </span>
+                    </td>
 
                     <td>{producto.descripcion || "-"}</td>
 
-                    <td>
+                    <td className="catalog-price">
                       {producto.precio.toLocaleString("es-AR", {
                         style: "currency",
                         currency: "ARS",
