@@ -13,7 +13,7 @@ using Microsoft.Extensions.Options;
 
 namespace ComercioPedidos.IntegrationTests;
 
-public sealed class ApiFactory : WebApplicationFactory<Program>
+public sealed class ApiFactory(Action<IServiceCollection>? customize = null) : WebApplicationFactory<Program>
 {
     private readonly string file = Path.Combine(Path.GetTempPath(), $"comercio-tests-{Guid.NewGuid():N}.db");
     private readonly string? sqlServer = Environment.GetEnvironmentVariable("COMERCIO_TEST_SQL_SERVER");
@@ -34,6 +34,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             });
             services.AddAuthentication(options => { options.DefaultAuthenticateScheme = "Test"; options.DefaultChallengeScheme = "Test"; options.DefaultForbidScheme = "Test"; })
                 .AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>("Test", _ => { });
+            customize?.Invoke(services);
         });
     }
     public HttpClient Client(string? role = "Admin", string? clienteId = null)

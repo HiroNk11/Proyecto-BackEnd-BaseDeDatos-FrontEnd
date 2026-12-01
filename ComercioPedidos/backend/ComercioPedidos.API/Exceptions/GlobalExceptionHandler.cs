@@ -12,6 +12,8 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
         var (status, detail) = exception switch
         {
             BadHttpRequestException e => (e.StatusCode, "El cuerpo de la solicitud no es válido o excede el límite permitido."),
+            FirmaPagoInvalidaException e => (401, e.Message),
+            PasarelaPagoException e => (502, e.Message),
             ReporteInvalidoException e => (400, e.Message),
             NotFoundException e => (404, e.Message),
             ConflictoException e => (409, e.Message),

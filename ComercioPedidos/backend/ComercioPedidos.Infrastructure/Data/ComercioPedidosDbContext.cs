@@ -21,14 +21,17 @@ namespace ComercioPedidos.Infrastructure.Data
         public DbSet<HistorialEstadoPedido> HistorialEstadosPedidos { get; set; }
         public DbSet<IdempotencyRecord> IdempotencyRecords { get; set; }
         public DbSet<OutboxEvent> OutboxEvents { get; set; }
+        public DbSet<PagoPedido> PagosPedidos { get; set; }
+        public DbSet<WebhookPagoLog> WebhookPagoLogs { get; set; }
         public DbSet<Proveedor> Proveedores { get; set; } // 
         private void PrepareVersions()
         {
             ChangeTracker.DetectChanges();
             PrepareOutboxEvents();
+            foreach (var entry in ChangeTracker.Entries<PagoPedido>().Where(e => e.State is EntityState.Added or EntityState.Modified)) entry.Entity.Version = Guid.NewGuid();
             foreach (var entry in ChangeTracker.Entries<Producto>().Where(e => e.State is EntityState.Added or EntityState.Modified)) entry.Entity.Version = Guid.NewGuid();
             foreach (var entry in ChangeTracker.Entries<Pedido>().Where(e => e.State is EntityState.Added or EntityState.Modified)) entry.Entity.Version = Guid.NewGuid();
-            if (ChangeTracker.Entries().Any(e => (e.Entity is MovimientoStock or HistorialEstadoPedido) && e.State is EntityState.Modified or EntityState.Deleted))
+            if (ChangeTracker.Entries().Any(e => (e.Entity is MovimientoStock or HistorialEstadoPedido or WebhookPagoLog) && e.State is EntityState.Modified or EntityState.Deleted))
                 throw new ComercioPedidos.Application.Exceptions.ReglaNegocioException("El historial de auditoría es de solo anexado.");
         }
         public override int SaveChanges(bool acceptAllChangesOnSuccess) { PrepareVersions(); return base.SaveChanges(acceptAllChangesOnSuccess); }
@@ -36,6 +39,21 @@ namespace ComercioPedidos.Infrastructure.Data
         { PrepareVersions(); return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken); }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.Entity<PagoPedido>(e =>
+            {
+                e.HasIndex(p => p.PedidoId).IsUnique();
+                e.HasOne<Pedido>().WithMany().HasForeignKey(p => p.PedidoId).OnDelete(DeleteBehavior.Restrict);
+                e.Property(p => p.PagoId).HasMaxLength(100); e.HasIndex(p => p.PagoId).IsUnique().HasFilter("[PagoId] IS NOT NULL");
+                e.Property(p => p.PreferenciaId).HasMaxLength(200); e.Property(p => p.Proveedor).HasMaxLength(30); e.Property(p => p.EstadoPago).HasMaxLength(30);
+                e.Property(p => p.Monto).HasPrecision(18, 2); e.Property(p => p.Moneda).HasMaxLength(3); e.Property(p => p.ExternalReference).HasMaxLength(30);
+                e.Property(p => p.MetodoPago).HasMaxLength(100); e.Property(p => p.UltimoWebhookId).HasMaxLength(100); e.Property(p => p.Version).IsConcurrencyToken();
+                e.Property(p => p.InitPoint).HasMaxLength(2048); e.Property(p => p.SandboxInitPoint).HasMaxLength(2048);
+            });
+            modelBuilder.Entity<WebhookPagoLog>(e =>
+            {
+                e.Property(p => p.NotificationKey).HasMaxLength(200).UseCollation(Database.IsSqlServer() ? "Latin1_General_100_BIN2" : "BINARY"); e.HasIndex(p => p.NotificationKey).IsUnique();
+                e.Property(p => p.PaymentId).HasMaxLength(100); e.Property(p => p.Status).HasMaxLength(30); e.Property(p => p.RequestId).HasMaxLength(100); e.Property(p => p.Resultado).HasMaxLength(100); e.Property(p => p.Monto).HasPrecision(18, 2);
+            });
             modelBuilder.Entity<IdempotencyRecord>(entity =>
             {
                 entity.Property(x => x.IdempotencyKey).HasMaxLength(128).IsUnicode(false).UseCollation(Database.IsSqlServer() ? "Latin1_General_100_BIN2" : "BINARY");

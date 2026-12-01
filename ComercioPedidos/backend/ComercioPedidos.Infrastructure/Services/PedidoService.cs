@@ -111,6 +111,8 @@ public sealed class PedidoService(ComercioPedidosDbContext context, IStockServic
             ?? throw new NotFoundException("El pedido no existe.");
         PedidoRules.ValidarTransicion(pedido.Estado, EstadoPedido.Cancelado);
         RegistrarEstado(pedido, EstadoPedido.Cancelado);
+        var payment = await context.PagosPedidos.SingleOrDefaultAsync(p => p.PedidoId == id);
+        if (payment?.EstadoPago == "Aprobado") payment.RequiereRevision = true;
         foreach (var detalle in pedido.Detalles.OrderBy(d => d.ProductoId))
             stockService.RegistrarEntrada(detalle.Producto ?? throw new NotFoundException("El producto del pedido no existe."), detalle.Cantidad, "Cancelación de pedido", pedido.Id);
         await context.SaveChangesAsync();
@@ -119,8 +121,7 @@ public sealed class PedidoService(ComercioPedidosDbContext context, IStockServic
 
     private void RegistrarEstado(Pedido pedido, EstadoPedido destino)
     {
-        pedido.Historial.Add(new() { EstadoAnterior = pedido.Estado, EstadoNuevo = destino, FechaUtc = DateTime.UtcNow, UsuarioId = user.Id });
-        pedido.Estado = destino;
+        PedidoTransitions.Cambiar(pedido, destino, user.Id, DateTime.UtcNow);
     }
     private static PedidoDto Map(Pedido p) => new()
     {

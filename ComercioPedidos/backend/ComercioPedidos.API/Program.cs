@@ -27,6 +27,14 @@ builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IPedidoService, PedidoService>();
 builder.Services.AddScoped<IStockService, StockService>();
 builder.Services.AddScoped<IReporteService, ReporteService>();
+builder.Services.AddOptions<MercadoPagoOptions>().Bind(builder.Configuration.GetSection("MercadoPago")).Validate(o => o.IsValid(), "Configuración Mercado Pago inválida.").ValidateOnStart();
+builder.Services.AddOptions<ComprobanteOptions>().Bind(builder.Configuration.GetSection("Comprobante")).Validate(o => o.IsValid(), "Cabecera de comprobante inválida.").ValidateOnStart();
+builder.Services.AddSingleton<PaymentWebhookSecret>();
+builder.Services.AddSingleton<SimulatedMercadoPagoGateway>();
+builder.Services.AddHttpClient<MercadoPagoCheckoutGateway>().ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddScoped<IPaymentGateway>(sp => sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<MercadoPagoOptions>>().Value.Simulated ? sp.GetRequiredService<SimulatedMercadoPagoGateway>() : sp.GetRequiredService<MercadoPagoCheckoutGateway>());
+builder.Services.AddScoped<IPagoService, PagoService>();
+builder.Services.AddSingleton<ReceiptPdfGenerator>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddOptions<AiAssistantOptions>().Bind(builder.Configuration.GetSection("AiAssistant")).Validate(o => o.IsValid(), "Configuración del asistente IA inválida.").ValidateOnStart();
@@ -39,8 +47,10 @@ builder.Services.AddHttpClient<OutboxDispatcher>().ConfigurePrimaryHttpMessageHa
 if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddHostedService<OutboxHostedService>();
 builder.Services.AddRateLimiter(options =>
 {
+    options.AddPolicy("payment-webhook", context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    options.AddPolicy("payment-simulation", context => RateLimitPartition.GetFixedWindowLimiter(context.User.FindFirst("sub")?.Value ?? "unknown", _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     options.AddPolicy("ai-drafts", context => RateLimitPartition.GetFixedWindowLimiter(context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
-    options.OnRejected = async (context, token) => { context.HttpContext.Response.StatusCode = 429; await context.HttpContext.Response.WriteAsJsonAsync(ApiProblems.Create(context.HttpContext, 429, "Demasiados borradores. Esperá un minuto antes de reintentar."), options: (System.Text.Json.JsonSerializerOptions?)null, contentType: "application/problem+json", cancellationToken: token); };
+    options.OnRejected = async (context, token) => { context.HttpContext.Response.StatusCode = 429; await context.HttpContext.Response.WriteAsJsonAsync(ApiProblems.Create(context.HttpContext, 429, "Demasiadas solicitudes. Esperá un minuto antes de reintentar."), options: (System.Text.Json.JsonSerializerOptions?)null, contentType: "application/problem+json", cancellationToken: token); };
 });
 builder.Services.AddControllers(options => options.Filters.Add<RequestValidationFilter>()).AddJsonOptions(options => options.JsonSerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow);
 builder.Services.Configure<ApiBehaviorOptions>(options => options.InvalidModelStateResponseFactory = context =>

@@ -207,6 +207,79 @@ Reads and exports are bounded to **50,000 matching order lines or movements**. E
 
 Stage 5 adds 32 xUnit cases for calculations, filter semantics, historical balances, RBAC and file validation, including an independent CSV parser and XLSX XML/package checks. Client-core and Playwright tests cover UTC presets, applied filters, all four downloads, binary `ProblemDetails`, duplicate-click prevention and responsive layout. Existing Web/Expo and Stage 1–4 regressions remain included.
 
+## Checkout Pro Payments, Signed Webhooks & PDF Receipts — Stage 6
+
+Web and Expo order details now show a payment badge, Checkout Pro action, payment-status refresh and authenticated receipt download. The browser redirect/back URL **never confirms an order**. Only the signed webhook plus a successful server-to-server payment lookup can automatically confirm a pending order. Existing role-controlled manual order actions remain available.
+
+| Operation | Endpoint | Access |
+| --- | --- | --- |
+| Create/reuse Checkout Pro preference | `POST /api/pedidos/{id}/preferencia-pago` | Staff or owning `Cliente` |
+| Read payment status/mode | `GET /api/pedidos/{id}/pago` | Staff or owning `Cliente` |
+| Generate/download PDF | `GET /api/pedidos/{id}/comprobante` | Staff or owning `Cliente` |
+| Simulate a signed approval | `POST /api/pedidos/{id}/simular-pago` | Staff or owning `Cliente`; simulated gateway only |
+| Receive payment notification | `POST /api/webhooks/mercadopago?data.id=<payment-id>` | Anonymous transport; mandatory HMAC verification |
+
+The preference endpoint loads actual order lines/prices from SQL Server, requires `Pendiente` and validates the existing audited reservation. Creating an order already reserves inventory, so paying the last reserved unit remains valid even when current available stock is zero. Preference creation never deducts stock again. A unique payment aggregate per order, a creation lease and persisted preference URLs prevent ordinary parallel/repeated requests from producing multiple provider calls; a busy request returns 409 and can be retried. As with any external call, a process failure between provider creation and local persistence can require reconciliation.
+
+```http
+POST /api/pedidos/42/preferencia-pago
+Authorization: Bearer <access-token>
+```
+
+```json
+{
+  "preferenceId": "<provider-preference-id>",
+  "initPoint": "https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=<id>",
+  "sandboxInitPoint": "https://sandbox.mercadopago.com.ar/checkout/v1/redirect?pref_id=<id>",
+  "mode": "real"
+}
+```
+
+### Verification and transactional idempotency
+
+The receiver requires `x-signature` (`ts=...,v1=...`), `x-request-id` and the signed `data.id` **query parameter**. It lowercases an alphanumeric resource ID, builds `id:{dataId};request-id:{requestId};ts:{ts};`, calculates HMAC-SHA256 with the server-only webhook secret and compares the digest using `CryptographicOperations.FixedTimeEquals`. Missing/malformed/altered signatures return 401 `ProblemDetails` and append a rejected-attempt record before any provider lookup. Duplicate signature fields and invalid identifiers are rejected. A per-instance/IP limiter bounds webhook traffic. The signed timestamp is format-validated; there is no hard age cutoff that could discard provider redeliveries. Replay safety comes from reverse-fetch and durable notification idempotency.
+
+After authentication, `IPaymentGateway.GetPaymentAsync` calls `GET https://api.mercadopago.com/v1/payments/{id}`. The integration verifies the payment ID, collector account, live/sandbox environment, ARS currency, exact order amount, external reference and a server-generated correlation ID attached to preference metadata. Body/frontend statuses and redirect parameters are ignored. Provider failures return a sanitized 502 and leave the notification retryable; binding/amount conflicts return 409 without confirming the order. Provider HTTP redirects are disabled.
+
+Migration `PagosMercadoPagoYWebhooks` adds **PagosPedidos** (one aggregate per order, nullable unique payment ID and optimistic version token) and **WebhookPagoLogs** (append-only audit with a binary-collated unique `NotificationKey`). Verified keys combine gateway mode, payment ID and provider status. The unique notification claim, credited payment, `Pendiente → Confirmado` transition, existing state-history mechanism and `PedidoConfirmado` outbox event commit in one transaction. Identical redelivery returns 200 without another history entry, event or stock movement, including concurrent SQL Server requests.
+
+Rejected/cancelled/pending provider payments are recorded without confirming the order. Refund/chargeback statuses are retained and flagged for operator review. An approval arriving after order cancellation does not resurrect it or reserve stock again. Cancelling an already-paid order also flags review without falsely claiming a refund. A second approved payment cannot overwrite the first credited reference; both notifications remain auditable. Previously approved/refunded aggregates are protected from regression to pending/rejected states. Automated refunds, partial-refund accounting and reconciliation UI are outside this stage.
+
+[Mercado Pago notification verification](https://www.mercadopago.com.ar/developers/en/docs/checkout-pro-preferences/additional-settings/optional-notifications) · [Preferences API](https://www.mercadopago.com.ar/developers/en/reference/online-payments/checkout-pro-preferences/create-preference/post)
+
+### Real and simulated gateways
+
+An empty `MercadoPago:AccessToken` automatically selects **SimulatedMercadoPagoGateway**. It returns an application-local test-checkout URL; clients show an explicit demo message rather than opening a real payment page. The authorized simulation action creates a local provider payment, signs a notification on the server and runs the **same HMAC, reverse-fetch and transactional processor**. It never exposes signing secrets to Web/Mobile. Receipts and badges identify simulation as not representing real money.
+
+The demo provider keeps its reverse-fetch fixtures in process memory. Payment/audit records remain in SQL Server, but simulation is intended for a single-instance local/demo environment, not real settlement. If no demo webhook secret is configured, a random process-lifetime secret is generated server-side; it changes on restart. Use a separate demo database for public showcase data.
+
+A nonempty access token selects **MercadoPagoCheckoutGateway**. Real mode fails startup unless its webhook secret, collector ID and HTTPS notification/return URLs are configured. Simulation returns 404 in real mode. No real charge, refund or external Mercado Pago API call is needed for automated tests.
+
+| Server setting / environment variable | Behavior |
+| --- | --- |
+| `MercadoPago__AccessToken` | Empty selects simulation; otherwise server-only provider credential |
+| `MercadoPago__WebhookSecret` | Secret from Mercado Pago webhook configuration, separate from access token |
+| `MercadoPago__CollectorId` | Required account identifier in real mode; validated against reverse-fetch |
+| `MercadoPago__NotificationUrl` | Public HTTPS URL ending in `/api/webhooks/mercadopago` |
+| `MercadoPago__SuccessUrl` / `FailureUrl` / `PendingUrl` | Trusted HTTPS client return URLs; redirects do not authorize order changes |
+| `MercadoPago__UseSandbox` | `false` by default; set `true` for provider test-account/sandbox payments |
+| `MercadoPago__TimeoutSeconds` | 15 seconds by default, configurable from 1 to 30 |
+| `Comprobante__RazonSocial` | Commercial receipt heading; default `ComercioPedidos` |
+| `Comprobante__Cuit` | Optional issuer identifier; empty prints `No configurado` |
+| `Comprobante__PuntoVenta` | Numeric series prefix; default `0001` |
+
+Use User Secrets from the API project, or environment variables in deployment. For example, `dotnet user-secrets set "MercadoPago:AccessToken" "<server-only-token>" --project ComercioPedidos/backend/ComercioPedidos.API`; configure the other real-mode fields before startup. Never put payment credentials in Vite/Expo variables or commit them. Local Development uses the existing `dotnet user-jwts` flow. Real webhooks require a publicly reachable HTTPS API URL; a localhost browser return alone is not a webhook delivery.
+
+### Commercial PDF receipt
+
+Receipts are generated with **PDFsharp Core 6.2.3 (MIT)** and embedded Noto Sans fonts (SIL license included under `Assets/Fonts`). No OS-installed fonts, GDI, native browser renderer or platform-specific PDF library is required. The PDF contains the configurable issuer, customer, UTC order date, item quantities/prices, ARS total, order/payment state and credited payment reference/method/date, or `Pendiente de pago`. Long orders paginate with repeated table headings and page numbering.
+
+The receipt number derives from the database order identity plus configured point-of-sale prefix (`0001-00000042`), stays stable for repeat downloads with the same configuration and may contain identity gaps. The PDF reflects current order/payment state rather than an immutable fiscal issuance. It is explicitly labeled a **commercial non-fiscal document**, not an ARCA-authorized invoice or a receipt issued by Mercado Pago. No fiscal authorization service is implemented.
+
+Web downloads an authenticated PDF blob. Expo uses the same token adapter, validates the PDF signature, then shares/saves the private cache file through Expo FileSystem/Sharing; Expo Web downloads a blob. Tokens are never placed in URLs. Returning from an external checkout requires refreshing status; Development tokens remain memory-only and may need re-entry after a browser reload. Native sharing needs a compatible Expo build and an available share sheet.
+
+Stage 6 verification: **177 xUnit cases passed on SQL Server LocalDB** (56 unit + 121 integration, including migration upgrade/repeatability and concurrent notification/preference tests), **25 client-core cases**, and Web/Expo Playwright regressions for Stages 1–6. SQLite passes 172 cases and intentionally skips five SQL Server-only cases. Web/Mobile strict type checks and lint, Web production build and Expo Android/iOS/Web exports pass. Provider API tests use in-process HTTP fixtures; no live Mercado Pago payment was made. PDF samples were parsed with an independent reader and visually rendered with Poppler, including an eight-page order.
+
 ## Architecture & Tech Stack
 
 ```mermaid
