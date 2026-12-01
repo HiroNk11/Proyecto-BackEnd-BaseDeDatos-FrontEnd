@@ -10,7 +10,7 @@ The engineering focus is reliable business operations: reserve stock atomically,
 
 [Explore the public demo](https://nicolas-giron-comerciopedidos-demo.nicogiron09.chatgpt.site/) · [Security implementation](SECURITY-ETAPA1.md) · [Client UX](UX-ETAPA2.md) · [Lifecycle and inventory design](ETAPA3.md)
 
-The public demo is a separate interactive showcase with fictional data. The screenshots below come from the local repository application backed by SQL Server; the hosted demo may not include every feature in this branch.
+The public showcase uses the same React screens with an explicit browser-local adapter and fictional data. The refreshed screenshots document that showcase, not a hosted .NET/SQL Server deployment. Real authentication, database concurrency and signed provider webhooks are backend capabilities; the static demo does not execute them.
 
 ## Key Engineering Highlights
 
@@ -54,6 +54,12 @@ The Web client defaults to a high-contrast light theme with an accessible dark-m
 Catalog references, a sticky checkout summary, an editable AI copilot, an order progress indicator, audited timelines and a compact reports/export toolbar share the same visual system. Expo uses the matching light palette, readable status badges and touch-friendly controls; native dark mode is not enabled in this iteration.
 
 See [UI implementation and validation](docs/UI-POLISH.md) for reproduction steps and accessibility coverage.
+
+## Interactive browser showcase
+
+Run `npm run dev -- --mode showcase` from `ComercioPedidos/frontend`, or build with `npm run build:showcase`. No backend or credentials are needed. The normal build continues to require the real API and never falls back to demo data after a connection/authentication failure.
+
+Explore catalog/stock, reviewed local order drafts, audited browser-local movements, dynamic KPIs, real CSV/XLSX downloads and simulated payment approval with a client-generated non-fiscal PDF. Changes live only in memory and reset on reload or **Restablecer demo**. The demo does not perform JWT/OIDC, server HMAC verification, SQL transactions or real Mercado Pago calls. [Full deployment guide, tests and limits](docs/SHOWCASE.md).
 
 ## AI Order Drafting, Idempotency & n8n Webhooks
 
@@ -219,7 +225,7 @@ Stage 5 adds 32 xUnit cases for calculations, filter semantics, historical balan
 
 ## Checkout Pro Payments, Signed Webhooks & PDF Receipts — Stage 6
 
-Web and Expo order details now show a payment badge, Checkout Pro action, payment-status refresh and authenticated receipt download. The browser redirect/back URL **never confirms an order**. Only the signed webhook plus a successful server-to-server payment lookup can automatically confirm a pending order. Existing role-controlled manual order actions remain available.
+Web and Expo order details now show a payment badge, Checkout Pro action, payment-status refresh and receipt download in the real API client. The browser redirect/back URL **never confirms an order**. Only the signed webhook plus a successful server-to-server payment lookup can automatically confirm a pending order. Existing role-controlled manual order actions remain available.
 
 | Operation | Endpoint | Access |
 | --- | --- | --- |
@@ -329,9 +335,9 @@ docs/screenshots/                     # Local application screenshots
 
 ## Deployment audit and hosting configuration
 
-The repository's `.github/workflows/calidad.yml` validates pull requests and pushes to `main`: backend builds/tests on Linux and SQL Server LocalDB, Web/Mobile checks, and now a real Docker Compose smoke test. **It does not deploy the application to a hosting provider.** No Vercel/Render/Pages application deployment binding is defined in this repository.
+The repository's `.github/workflows/calidad.yml` validates pull requests and pushes to `main`: backend builds/tests on Linux and SQL Server LocalDB, Web/Mobile checks, and now a real Docker Compose smoke test. It does not deploy the backend. `.github/workflows/showcase.yml` separately builds the explicit static showcase from `main` and deploys it to GitHub Pages after these changes are merged. No production API/SQL hosting binding is defined here.
 
-The public `chatgpt.site` URL is a separate interactive showcase. The audit on 2026-12-01 confirmed HTTP 200; the initial browser render did not request a ComercioPedidos backend API. This observation does not establish a GitHub branch binding, SQL schema version or deployment of this application. No hosting credentials or provider dashboard configuration are present to verify those settings. Repository commits do not automatically update that separate showcase.
+The public `chatgpt.site` URL is a separate interactive showcase. The audit on 2026-12-01 confirmed HTTP 200; the initial browser render did not request a ComercioPedidos backend API. This observation does not establish a GitHub branch binding, SQL schema version or deployment of this application. No hosting credentials or provider dashboard configuration are present to verify those settings. The Sites URL remains a separately published mirror; it is not automatically bound to a GitHub branch. GitHub Pages is the automated `main` publication path. See [showcase setup and limitations](docs/SHOWCASE.md).
 
 For an actual hosted full-stack deployment, the hosting administrator must:
 
@@ -408,11 +414,11 @@ CI's `tests/compose-smoke.py` verifies real SQL migrations, repeatable seed, non
 
 ## Screenshots Gallery
 
-Captured against the real API using an isolated SQL Server LocalDB database with fictional apparel, customers and orders. All images are **1440 × 1080, device scale factor 1**, with the existing Spanish UI and a UTC browser timezone. Sizes and colors are product labels in this dataset, not a separate variant model.
+Captured in the explicit browser-local showcase with fictional data. All images are **1440 × 1080, device scale factor 1**, at normal browser zoom. No API requests, credentials or external payment calls were used. See [capture provenance](docs/screenshots/README.md).
 
 ### Catalog-backed order entry
 
-Select catalog items using current stock, choose quantities and review the estimated total. Final prices and availability are validated by the API.
+Select catalog items using current stock, choose quantities and review the estimated total. The real API validates final prices and availability; the static showcase mirrors those checks locally.
 
 ![Order composer with catalog stock, quantities and an estimated total](docs/screenshots/01-catalog-and-order-flow.png)
 
@@ -424,13 +430,13 @@ Date, customer and state filters alongside badges for Pending, Confirmed, In pre
 
 ### Audited order timeline
 
-Order lines and totals alongside recorded transitions, timestamps and the responsible development identity.
+Order lines and totals alongside recorded transitions, timestamps and the simulated operator identity.
 
 ![Order detail with audited state transitions, timestamps and actor](docs/screenshots/03-order-status-timeline.png)
 
 ### Inventory adjustments and movements
 
-A product at its replenishment threshold, an adjustment form with a mandatory reason, and stock movements with before/after quantities and actor attribution. The populated form is a draft; it was not submitted for this capture.
+A product below its replenishment threshold, an adjustment form with a mandatory reason, and stock movements with before/after quantities and actor attribution. The populated form is a draft; it was not submitted for this capture.
 
 ![Low-stock inventory detail with an adjustment draft and audited movements](docs/screenshots/04-inventory-stock-movements.png)
 
@@ -454,9 +460,15 @@ Operational KPIs based on historical order prices, product revenue and stock-tur
 
 ### Checkout Pro and payment receipts
 
-A pending order with a prepared simulated Checkout Pro flow, payment-status badge, signed-notification simulation and authenticated PDF download. Automatic confirmation requires server-side HMAC-SHA256 verification plus payment reverse-fetch; the screenshot is taken before simulated approval so all payment actions remain visible. Pending and credited commercial, non-fiscal receipts were downloaded and verified against the local API without real payment credentials.
+A pending order with local Checkout Pro preparation, payment status and client-generated PDF download. The browser approval action does not execute HMAC, reverse-fetch or a real charge; the backend integration implements those protections separately.
 
 ![Pending order showing simulated Mercado Pago checkout, webhook approval action, payment badge and PDF receipt download](docs/screenshots/07-payments-and-receipts.png)
+
+### Simulated approval and client receipt
+
+![Approved simulated payment and downloadable non-fiscal client receipt](docs/screenshots/10-approved-payment-and-receipt.png)
+
+The screenshot shows a browser-only simulation. Real HMAC/reverse-fetch verification belongs to the backend integration, not this static showcase.
 
 ### Optional dark theme
 
@@ -591,7 +603,7 @@ npm run build
 
 In `ComercioPedidos/frontend`, `npm test` runs **25 client-core tests** across both clients. Expo's build exports Android, iOS and Web bundles; it does not create signed APK/IPA artifacts or replace device testing.
 
-For Playwright regression checks, start Web on **4175** and Expo Web on **8087**, then run `npm run test:ux` from the Web directory. These tests use controlled HTTP fixtures and Chrome; they do not seed a real deployment. See [client test instructions](UX-ETAPA2.md) for server commands. The screenshots above were captured separately against the real local API.
+For Playwright regression checks, start Web on **4175** and Expo Web on **8087**, then run `npm run test:ux` from the Web directory. These tests use controlled HTTP fixtures and Chrome; they do not seed a real deployment. See [client test instructions](UX-ETAPA2.md) for server commands. The refreshed screenshots above were captured in the explicit browser-local showcase. The real API capture helper remains available separately.
 
 GitHub Actions validates backend builds/tests with SQLite and Windows LocalDB, plus type checks, strict lint and builds for both clients.
 

@@ -17,7 +17,10 @@ function Header() {
     let active = true;
     void getAccessToken()
       .then((token) => {
-        let label = "Sin sesión";
+        let label =
+          import.meta.env.VITE_SHOWCASE === "true"
+            ? "Operador · Demo"
+            : "Sin sesión";
         if (token) {
           label = "Rol no informado";
           try {

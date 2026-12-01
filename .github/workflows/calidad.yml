@@ -55,6 +55,8 @@ jobs:
       - run: npm run build
       - if: matrix.project == 'ComercioPedidos/frontend'
         run: npm test
+      - if: matrix.project == 'ComercioPedidos/frontend'
+        run: npm run test:showcase
       - run: npm run lint
 
   docker-compose:

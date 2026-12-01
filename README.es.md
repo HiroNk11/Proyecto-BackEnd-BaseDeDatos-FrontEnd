@@ -8,7 +8,13 @@ Sistema full-stack con **.NET 10, SQL Server, React + TypeScript y Expo React Na
 
 [Demo pública](https://nicolas-giron-comerciopedidos-demo.nicogiron09.chatgpt.site/) · [Seguridad](SECURITY-ETAPA1.md) · [UX](UX-ETAPA2.md) · [Inventario y ciclo de pedidos](ETAPA3.md) · [Rediseño visual](docs/UI-POLISH.md)
 
-La demo publicada es una muestra independiente con datos ficticios; puede mostrar menos capacidades que el repositorio. Las capturas siguientes provienen de la aplicación local con API y SQL Server reales. Los pagos de demostración son simulados y los comprobantes no son fiscales.
+La demo publicada es una muestra independiente con datos ficticios; puede mostrar menos capacidades que el repositorio. Las capturas renovadas muestran las mismas pantallas React en el modo showcase explícito con datos en memoria, no un despliegue de API .NET/SQL Server. Los pagos de demostración son simulados y los comprobantes no son fiscales.
+
+## Demo interactiva en el navegador
+
+Desde `ComercioPedidos/frontend`: `npm run dev -- --mode showcase` o `npm run build:showcase`. Catálogo, reservas/liberaciones, ajustes e historial, borradores locales revisables, KPIs dinámicos, descargas CSV/XLSX y acreditación/PDF simulados funcionan sin API ni credenciales. Los datos se reinician al recargar o con **Restablecer demo**.
+
+El build normal conserva los adaptadores reales: un fallo de autenticación/conexión nunca activa la demo. El showcase no ejecuta JWT/OIDC, transacciones SQL, HMAC del servidor ni operaciones reales de Mercado Pago. `showcase.yml` publica la versión estática en GitHub Pages desde `main` tras fusionar el PR; la URL Sites es un espejo publicado por separado. Ver [guía EN/ES](docs/SHOWCASE.md).
 
 ## Capacidades de ingeniería
 
@@ -301,7 +307,13 @@ Capturas 1440×1080, escala 1; datos ficticios, sin tokens visibles. [Procedenci
 
 ### Pagos y comprobantes
 
-![Checkout Pro simulado, estado de pago y descarga PDF; verificación HMAC-SHA256 y reverse-fetch en servidor](docs/screenshots/07-payments-and-receipts.png)
+![Preparación de checkout simulado, estado de pago y descarga PDF cliente](docs/screenshots/07-payments-and-receipts.png)
+
+### Acreditación simulada y comprobante
+
+![Pago aprobado simulado y comprobante PDF no fiscal generado en el navegador](docs/screenshots/10-approved-payment-and-receipt.png)
+
+La verificación HMAC/reverse-fetch real pertenece al backend, no a esta simulación estática.
 
 ### Tema oscuro opcional
 

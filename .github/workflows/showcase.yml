@@ -1,0 +1,47 @@
+name: Deploy browser showcase
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ComercioPedidos/frontend/**"
+      - ".github/workflows/showcase.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: commerce-showcase-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ComercioPedidos/frontend/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: ComercioPedidos/frontend
+      - run: npm run lint && npm run typecheck && npm test && npm run test:showcase
+        working-directory: ComercioPedidos/frontend
+      - run: npm run build:showcase
+        working-directory: ComercioPedidos/frontend
+        env:
+          VITE_BASE_PATH: /Proyecto-BackEnd-BaseDeDatos-FrontEnd/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ComercioPedidos/frontend/dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
