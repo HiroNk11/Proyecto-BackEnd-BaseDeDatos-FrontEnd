@@ -57,11 +57,7 @@ export default function OrderDraftAssistant({
   }
   return (
     <Modal title="Crear pedido con asistente" busy={busy} onClose={onClose}>
-      <p className="copilot-label">Copiloto comercial · revisión asistida</p>
-      <p>
-        Convertí el mensaje de un cliente en un borrador. No se reserva stock
-        hasta confirmar en el checkout.
-      </p>
+      <p>No se reserva stock hasta confirmar en el checkout.</p>
       <form
         className="checkout-form copilot-form"
         onSubmit={(event) => {
@@ -108,8 +104,9 @@ export default function OrderDraftAssistant({
           />
         </label>
         <small>
-          Si se configuró un proveedor IA, el texto y el catálogo activo se
-          envían a ese proveedor. No pegues datos personales ni medios de pago.
+          {import.meta.env.VITE_SHOWCASE === "true"
+            ? "Interpretación local en el navegador. Usá únicamente datos ficticios."
+            : "Si se configuró un proveedor IA, el texto y el catálogo activo se envían a ese proveedor. No pegues datos personales ni medios de pago."}
         </small>
         <button
           className="btn btn-primary"

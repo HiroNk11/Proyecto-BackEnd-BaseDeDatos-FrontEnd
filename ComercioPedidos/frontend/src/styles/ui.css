@@ -21,7 +21,7 @@
 
 .btn {
   border: none;
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 10px 16px;
   font-size: 14px;
   font-weight: 500;
@@ -52,10 +52,8 @@
 .table-card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 6px;
   overflow: hidden;
-
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 /* TABLA */
@@ -126,7 +124,7 @@
 .status {
   display: inline-block;
   padding: 4px 9px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 12px;
   font-weight: 600;
 }
@@ -161,11 +159,7 @@
   max-width: 560px;
 
   background: var(--surface);
-  border-radius: 14px;
-
-  box-shadow:
-    0 20px 25px rgba(0, 0, 0, 0.1),
-    0 8px 10px rgba(0, 0, 0, 0.08);
+  border-radius: 6px;
 }
 
 .modal-form {
@@ -200,7 +194,7 @@
   width: 100%;
 
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 6px;
 
   padding: 10px 12px;
 
@@ -213,8 +207,6 @@
 .form-group input:focus,
 .form-group select:focus {
   border-color: var(--accent);
-
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 
 .stock-info {
@@ -232,7 +224,7 @@
   display: inline-block;
 
   padding: 4px 8px;
-  border-radius: 999px;
+  border-radius: 6px;
 
   font-size: 11px;
   font-weight: 600;
@@ -259,7 +251,7 @@
 
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 6px;
 }
 
 .filters-grid {
@@ -299,7 +291,7 @@
 .order-status {
   display: inline-block;
   padding: 5px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 12px;
   font-weight: 600;
 }
@@ -390,7 +382,7 @@
 .order-detail-table {
   overflow-x: auto;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 6px;
 }
 
 .order-total {
@@ -419,7 +411,7 @@
 
   background: var(--danger-bg);
   border: 1px solid #fecaca;
-  border-radius: 8px;
+  border-radius: 6px;
 
   color: var(--danger-fg);
   font-size: 14px;
@@ -458,7 +450,7 @@
 
   background: var(--surface-muted);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 6px;
 }
 
 .order-product,
@@ -558,7 +550,7 @@
   border: 1px dashed #93c5fd;
 
   padding: 9px 14px;
-  border-radius: 8px;
+  border-radius: 6px;
 
   font-size: 14px;
   font-weight: 500;
@@ -586,9 +578,7 @@
   background: var(--surface);
 
   border: 1px solid var(--line);
-  border-radius: 12px;
-
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  border-radius: 6px;
 }
 
 .dashboard-card-label {
@@ -666,7 +656,7 @@
   background-color: var(--surface);
 
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 6px;
 
   color: var(--text);
   font-family: inherit;
@@ -690,8 +680,6 @@
 
   border-color: var(--accent);
 
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-
   background-color: var(--surface);
 }
 
@@ -713,9 +701,7 @@
 
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
-
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  border-radius: 6px;
 }
 
 .filters-bar input,
@@ -723,7 +709,7 @@
   height: 42px;
 
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 6px;
 
   padding: 0 12px;
 
@@ -763,8 +749,6 @@
 .filters-bar input:focus,
 .filters-bar select:focus {
   border-color: var(--accent);
-
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 
 @media (max-width: 650px) {
@@ -807,16 +791,12 @@
   transform: translateY(-2px);
 
   border-color: #bfdbfe;
-
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.07);
 }
 
 .dashboard-card-link:focus {
   outline: none;
 
   border-color: var(--accent);
-
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 
 .dashboard-card-action {
@@ -879,9 +859,7 @@
   background: var(--surface);
 
   border: 1px solid var(--line);
-  border-radius: 10px;
-
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  border-radius: 6px;
 
   animation: toast-enter 0.25s ease;
 }
@@ -974,7 +952,7 @@
 
   padding: 4px 10px;
 
-  border-radius: 999px;
+  border-radius: 6px;
 
   font-size: 12px;
   font-weight: 600;

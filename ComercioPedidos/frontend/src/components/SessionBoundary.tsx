@@ -29,46 +29,49 @@ export default function SessionBoundary({ children }: { children: ReactNode }) {
     setError("");
     setOpen(false);
   }
-  const form = import.meta.env.DEV && (
-    <details
-      open={open || session.status === 401}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="development-session"
-    >
-      <summary>Acceso de desarrollo</summary>
-      <p>
-        JWT temporal generado con dotnet user-jwts. Se conserva solo en memoria;
-        no se guarda ni se registra.
-      </p>
-      <form onSubmit={connect}>
-        <label htmlFor="access-token">Access token</label>
-        <input
-          id="access-token"
-          type="password"
-          value={token}
-          onChange={(event) => setToken(event.target.value)}
-          autoComplete="off"
-          spellCheck={false}
-          required
-        />
-        <button className="btn btn-primary">Usar token y recargar datos</button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => {
-            clearSession();
-            setToken("");
-          }}
-        >
-          Borrar sesión local
-        </button>
-      </form>
-      {error && <p role="alert">{error}</p>}
-    </details>
-  );
+  const form = import.meta.env.DEV &&
+    import.meta.env.VITE_SHOWCASE !== "true" && (
+      <details
+        open={open || session.status === 401}
+        onToggle={(event) => setOpen(event.currentTarget.open)}
+        className="development-session"
+      >
+        <summary>Acceso de desarrollo</summary>
+        <p>
+          JWT temporal generado con dotnet user-jwts. Se conserva solo en
+          memoria; no se guarda ni se registra.
+        </p>
+        <form onSubmit={connect}>
+          <label htmlFor="access-token">Access token</label>
+          <input
+            id="access-token"
+            type="password"
+            value={token}
+            onChange={(event) => setToken(event.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            required
+          />
+          <button className="btn btn-primary">
+            Usar token y recargar datos
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              clearSession();
+              setToken("");
+            }}
+          >
+            Borrar sesión local
+          </button>
+        </form>
+        {error && <p role="alert">{error}</p>}
+      </details>
+    );
   return (
     <>
-      <div className="session-toolbar">{form}</div>
+      {form && <div className="session-toolbar">{form}</div>}
       {session.status && (
         <section
           className={`session-notice session-${session.status}`}

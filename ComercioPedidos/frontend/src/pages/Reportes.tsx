@@ -78,9 +78,6 @@ export default function Reportes() {
     <div className="reports-page">
       <div className="page-header">
         <div>
-          <p className="section-eyebrow">
-            ANALÍTICA OPERATIVA · ADMIN / OPERADOR
-          </p>
           <h1>Reportes</h1>
           <p>Ventas, pedidos y trazabilidad de inventario en un mismo lugar.</p>
         </div>

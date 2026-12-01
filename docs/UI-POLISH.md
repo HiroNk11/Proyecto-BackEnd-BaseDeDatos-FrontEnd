@@ -1,5 +1,7 @@
 # UI refresh: implementation and validation
 
+Historical record of PR #25. The later operational styling and browser showcase are documented in [SHOWCASE.md](SHOWCASE.md); current screenshot provenance is [here](screenshots/README.md).
+
 ## Design scope
 
 Web uses light-first indigo/slate tokens, a persisted optional dark theme, visible focus states, semantic badges and tabular figures. The responsive shell includes an accessible theme toggle and a presentation-only JWT role badge. Catalog references, a sticky checkout summary, editable AI copilot, order progress, audit timeline, payment actions and reporting exports share the same visual identity. Lightweight SVG empty states and skeletons complement the existing loading/error handling.

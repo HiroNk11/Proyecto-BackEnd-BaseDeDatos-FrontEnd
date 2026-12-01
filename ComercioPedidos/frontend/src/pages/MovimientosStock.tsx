@@ -89,7 +89,6 @@ export default function MovimientosStock() {
     <div>
       <div className="page-header">
         <div>
-          <p className="section-eyebrow">TRAZABILIDAD DEL INVENTARIO</p>
           <h1>Movimientos de stock</h1>
           <p>Entradas, salidas y existencias después de cada operación.</p>
         </div>
