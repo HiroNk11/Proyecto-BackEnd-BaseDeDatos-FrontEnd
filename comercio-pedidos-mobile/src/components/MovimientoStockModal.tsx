@@ -1,3 +1,4 @@
+import { ui } from "@/constants/commerce";
 import { errorMessage } from "../lib/problem";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -259,7 +260,7 @@ export default function MovimientoStockModal({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f3f4f6",
+    backgroundColor: ui.surfaceMuted,
   },
   contenido: {
     padding: 20,
@@ -269,17 +270,17 @@ const styles = StyleSheet.create({
   titulo: {
     fontSize: 25,
     fontWeight: "700",
-    color: "#111827",
+    color: ui.text,
   },
   label: {
     marginTop: 8,
     fontSize: 16,
     fontWeight: "600",
-    color: "#111827",
+    color: ui.text,
   },
   texto: {
     fontSize: 14,
-    color: "#4b5563",
+    color: ui.muted,
   },
   grupo: {
     gap: 8,
@@ -287,46 +288,46 @@ const styles = StyleSheet.create({
   producto: {
     padding: 14,
     borderWidth: 1,
-    borderColor: "#d1d5db",
+    borderColor: ui.line,
     borderRadius: 10,
-    backgroundColor: "#ffffff",
+    backgroundColor: ui.surface,
     gap: 5,
   },
   seleccionado: {
-    borderColor: "#2563eb",
-    backgroundColor: "#dbeafe",
+    borderColor: ui.accent,
+    backgroundColor: ui.surfaceMuted,
   },
   productoNombre: {
-    color: "#111827",
+    color: ui.text,
     fontWeight: "600",
     fontSize: 16,
   },
   input: {
     padding: 14,
     borderWidth: 1,
-    borderColor: "#d1d5db",
+    borderColor: ui.controlLine,
     borderRadius: 10,
-    backgroundColor: "#ffffff",
-    color: "#111827",
+    backgroundColor: ui.surface,
+    color: ui.text,
     fontSize: 16,
   },
   error: {
     padding: 12,
-    color: "#991b1b",
-    backgroundColor: "#fee2e2",
+    color: ui.dangerFg,
+    backgroundColor: ui.dangerBg,
     borderRadius: 8,
   },
   boton: {
     padding: 16,
     borderRadius: 10,
-    backgroundColor: "#175b72",
+    backgroundColor: ui.accent,
     alignItems: "center",
   },
   botonSalida: {
-    backgroundColor: "#dc2626",
+    backgroundColor: ui.dangerFg,
   },
   botonTexto: {
-    color: "#ffffff",
+    color: ui.onAccent,
     fontWeight: "600",
     fontSize: 16,
   },

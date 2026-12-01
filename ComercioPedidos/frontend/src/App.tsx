@@ -6,9 +6,11 @@ import Productos from "./pages/productos";
 import Clientes from "./pages/clientes";
 import Pedidos from "./pages/pedidos";
 import MovimientosStock from "./pages/MovimientosStock";
+import "./styles/tokens.css";
 import "./styles/layout.css";
 import "./styles/ui.css";
 import "./styles/etapa2.css";
+import "./styles/polish.css";
 
 function App() {
   return (

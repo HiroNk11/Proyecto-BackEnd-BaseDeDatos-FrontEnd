@@ -1,3 +1,4 @@
+import { ui } from "@/constants/commerce";
 import {
   ActivityIndicator,
   Pressable,
@@ -54,19 +55,19 @@ const s = StyleSheet.create({
     padding: 22,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#dce5eb",
-    backgroundColor: "#fff",
+    borderColor: ui.line,
+    backgroundColor: ui.surface,
     gap: 12,
     alignItems: "center",
   },
-  text: { fontSize: 14, lineHeight: 22, color: "#536a78" },
-  error: { color: "#a13d35" },
-  title: { fontSize: 17, fontWeight: "600", color: "#1b2d38" },
+  text: { fontSize: 14, lineHeight: 22, color: ui.muted },
+  error: { color: ui.dangerFg },
+  title: { fontSize: 17, fontWeight: "600", color: ui.text },
   button: {
     minHeight: 44,
     padding: 12,
     borderRadius: 7,
-    backgroundColor: "#eaf2f6",
+    backgroundColor: ui.surfaceMuted,
   },
-  buttonText: { color: "#175b72", fontWeight: "600" },
+  buttonText: { color: ui.accentFg, fontWeight: "600" },
 });

@@ -12,8 +12,8 @@ body {
     "Segoe UI",
     sans-serif;
 
-  background: #f5f7fb;
-  color: #1f2937;
+  background: var(--canvas);
+  color: var(--text);
 }
 
 .app-layout {
@@ -24,8 +24,8 @@ body {
 .sidebar {
   width: 250px;
   min-height: 100vh;
-  background: #111827;
-  color: white;
+  background: var(--text);
+  color: var(--on-accent);
   padding: 24px 16px;
 }
 
@@ -42,7 +42,7 @@ body {
   display: block;
   margin-top: 4px;
   font-size: 13px;
-  color: #9ca3af;
+  color: var(--muted);
 }
 
 .sidebar-nav {
@@ -55,20 +55,20 @@ body {
   padding: 12px 14px;
   border-radius: 8px;
 
-  color: #d1d5db;
+  color: var(--line);
   text-decoration: none;
 
   transition: 0.2s;
 }
 
 .nav-link:hover {
-  background: #1f2937;
-  color: white;
+  background: var(--text);
+  color: var(--on-accent);
 }
 
 .nav-link.active {
-  background: #2563eb;
-  color: white;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .main-area {
@@ -78,8 +78,8 @@ body {
 
 .header {
   height: 80px;
-  background: white;
-  border-bottom: 1px solid #e5e7eb;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
 
   display: flex;
   align-items: center;
@@ -96,7 +96,7 @@ body {
 .header p {
   margin: 4px 0 0;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--muted);
 }
 
 .header-user {
@@ -112,7 +112,7 @@ body {
 
 .header-user span {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--muted);
 }
 
 .user-avatar {
@@ -124,8 +124,8 @@ body {
   justify-content: center;
 
   border-radius: 50%;
-  background: #2563eb;
-  color: white;
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 600;
 }
 
@@ -145,12 +145,12 @@ body {
 }
 .header h1 {
   margin: 0;
-  color: #111827;
+  color: var(--text);
   font-size: 20px;
   font-weight: 600;
 }
 
 .main-content h1,
 .main-content h2 {
-  color: #111827;
+  color: var(--text);
 }

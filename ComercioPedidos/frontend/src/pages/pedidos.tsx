@@ -1,3 +1,4 @@
+import OrderStepper from "../components/OrderStepper";
 import PaymentPanel from "../components/PaymentPanel";
 import { obtenerPedido } from "../services/pedidoService";
 import OrderDraftAssistant from "../components/OrderDraftAssistant";
@@ -354,6 +355,7 @@ export default function Pedidos() {
               {error}
             </div>
           )}
+          <OrderStepper estado={selected.estado} />
           <div className="order-detail-meta">
             <div>
               <strong>{selected.nombreCliente}</strong>
@@ -503,7 +505,7 @@ export default function Pedidos() {
               }}
             />
           ) : (
-            <form onSubmit={create} className="checkout-form">
+            <form onSubmit={create} className="checkout-form order-composer">
               <label>
                 Cliente
                 <select
@@ -532,6 +534,24 @@ export default function Pedidos() {
                 <legend>Productos del pedido</legend>
                 {draft.detalles.map((item, index) => (
                   <div className="cart-line-editor" key={index}>
+                    {item.productoId > 0 && (
+                      <div className="cart-product-meta">
+                        <span>Ref. de catálogo #{item.productoId}</span>
+                        <strong>
+                          {money(
+                            products.data?.find(
+                              (product) => product.id === item.productoId,
+                            )?.precio || 0,
+                          )}
+                        </strong>
+                        <span>
+                          Disponible:{" "}
+                          {products.data?.find(
+                            (product) => product.id === item.productoId,
+                          )?.stock ?? 0}
+                        </span>
+                      </div>
+                    )}
                     <label>
                       Producto
                       <select

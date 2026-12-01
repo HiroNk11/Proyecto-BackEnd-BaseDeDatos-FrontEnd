@@ -57,12 +57,13 @@ export default function OrderDraftAssistant({
   }
   return (
     <Modal title="Crear pedido con asistente" busy={busy} onClose={onClose}>
+      <p className="copilot-label">Copiloto comercial · revisión asistida</p>
       <p>
         Convertí el mensaje de un cliente en un borrador. No se reserva stock
         hasta confirmar en el checkout.
       </p>
       <form
-        className="checkout-form"
+        className="checkout-form copilot-form"
         onSubmit={(event) => {
           event.preventDefault();
           void generate();

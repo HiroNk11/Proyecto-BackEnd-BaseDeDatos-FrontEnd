@@ -1,3 +1,4 @@
+import { ui } from "@/constants/commerce";
 import OrderDraftModal from "../components/OrderDraftModal";
 import type { CrearPedido } from "../models/Pedido";
 import { availability } from "../lib/lifecycle";
@@ -87,7 +88,7 @@ export default function ProductosScreen() {
               <Text style={styles.botonTexto}>Pedido rápido por texto</Text>
             </Pressable>
             {success.length > 0 && (
-              <Text accessibilityRole="alert" style={{ color: "#226445" }}>
+              <Text accessibilityRole="alert" style={{ color: ui.successFg }}>
                 {success}
               </Text>
             )}
@@ -185,7 +186,7 @@ export default function ProductosScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f3f4f6",
+    backgroundColor: ui.surfaceMuted,
   },
   contenido: {
     padding: 20,
@@ -199,39 +200,40 @@ const styles = StyleSheet.create({
   marca: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#175b72",
+    color: ui.accentFg,
   },
   titulo: {
     fontSize: 30,
     fontWeight: "700",
-    color: "#111827",
+    color: ui.text,
   },
   subtitulo: {
     fontSize: 15,
-    color: "#6b7280",
+    color: ui.muted,
   },
   aviso: {
     marginTop: 8,
     fontSize: 12,
-    color: "#6b7280",
+    color: ui.muted,
   },
   tarjeta: {
-    backgroundColor: "#ffffff",
+    backgroundColor: ui.surface,
     borderRadius: 14,
     padding: 18,
     gap: 12,
     borderWidth: 1,
-    borderColor: "#e5e7eb",
+    borderColor: ui.line,
   },
   nombre: {
     fontSize: 19,
     fontWeight: "600",
-    color: "#111827",
+    color: ui.text,
   },
   precio: {
+    fontVariant: ["tabular-nums"],
     fontSize: 22,
     fontWeight: "700",
-    color: "#175b72",
+    color: ui.accentFg,
   },
   filaStock: {
     flexDirection: "row",
@@ -242,7 +244,7 @@ const styles = StyleSheet.create({
   },
   stock: {
     fontSize: 14,
-    color: "#4b5563",
+    color: ui.muted,
   },
   estado: {
     fontSize: 12,
@@ -253,38 +255,38 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   disponible: {
-    backgroundColor: "#dcfce7",
-    color: "#166534",
+    backgroundColor: ui.successBg,
+    color: ui.successFg,
   },
   stockBajo: {
-    backgroundColor: "#fef3c7",
-    color: "#92400e",
+    backgroundColor: ui.warningBg,
+    color: ui.warningFg,
   },
   sinStock: {
-    backgroundColor: "#fee2e2",
-    color: "#991b1b",
+    backgroundColor: ui.dangerBg,
+    color: ui.dangerFg,
   },
 
   errorContenedor: {
     marginTop: 10,
     padding: 14,
     gap: 10,
-    backgroundColor: "#fee2e2",
+    backgroundColor: ui.dangerBg,
     borderRadius: 10,
   },
   errorTexto: {
-    color: "#991b1b",
+    color: ui.dangerFg,
     fontSize: 14,
   },
   botonReintentar: {
     alignSelf: "flex-start",
-    backgroundColor: "#175b72",
+    backgroundColor: ui.accent,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 8,
   },
   botonTexto: {
-    color: "#ffffff",
+    color: ui.onAccent,
     fontWeight: "600",
   },
 });

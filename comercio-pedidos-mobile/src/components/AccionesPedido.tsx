@@ -1,3 +1,4 @@
+import { ui } from "@/constants/commerce";
 import { orderActions } from "../lib/lifecycle";
 import { errorMessage } from "../lib/problem";
 import { useRef, useState } from "react";
@@ -163,27 +164,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderRadius: 8,
-    backgroundColor: "#175b72",
+    backgroundColor: ui.accent,
   },
   peligro: {
-    backgroundColor: "#dc2626",
+    backgroundColor: ui.dangerFg,
   },
   botonTexto: {
-    color: "#ffffff",
+    color: ui.onAccent,
     fontWeight: "600",
   },
   confirmacion: {
     padding: 12,
     gap: 12,
     borderRadius: 10,
-    backgroundColor: "#f3f4f6",
+    backgroundColor: ui.surfaceMuted,
   },
   texto: {
-    color: "#374151",
+    color: ui.text,
     fontSize: 14,
   },
   error: {
-    color: "#991b1b",
+    color: ui.dangerFg,
   },
   volver: {
     padding: 12,

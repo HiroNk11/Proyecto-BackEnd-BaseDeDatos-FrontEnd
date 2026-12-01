@@ -1,3 +1,4 @@
+import { ui } from "@/constants/commerce";
 import { errorMessage } from "../lib/problem";
 import { useEffect, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
@@ -136,7 +137,7 @@ export default function ClientesScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f3f4f6",
+    backgroundColor: ui.surfaceMuted,
   },
   contenido: {
     flexGrow: 1,
@@ -151,38 +152,38 @@ const styles = StyleSheet.create({
   marca: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#2563eb",
+    color: ui.accentFg,
   },
   titulo: {
     fontSize: 30,
     fontWeight: "700",
-    color: "#111827",
+    color: ui.text,
   },
   descripcion: {
     fontSize: 15,
-    color: "#6b7280",
+    color: ui.muted,
   },
   aviso: {
     marginTop: 8,
     fontSize: 12,
-    color: "#6b7280",
+    color: ui.muted,
   },
   tarjeta: {
-    backgroundColor: "#ffffff",
+    backgroundColor: ui.surface,
     borderRadius: 14,
     padding: 18,
     gap: 10,
     borderWidth: 1,
-    borderColor: "#e5e7eb",
+    borderColor: ui.line,
   },
   nombre: {
     fontSize: 19,
     fontWeight: "600",
-    color: "#111827",
+    color: ui.text,
   },
   dato: {
     fontSize: 14,
-    color: "#4b5563",
+    color: ui.muted,
   },
   estado: {
     alignSelf: "flex-start",
@@ -194,33 +195,33 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   activo: {
-    backgroundColor: "#dcfce7",
-    color: "#166534",
+    backgroundColor: ui.successBg,
+    color: ui.successFg,
   },
   inactivo: {
-    backgroundColor: "#fee2e2",
-    color: "#991b1b",
+    backgroundColor: ui.dangerBg,
+    color: ui.dangerFg,
   },
   errorContenedor: {
     marginTop: 10,
     padding: 14,
     gap: 10,
-    backgroundColor: "#fee2e2",
+    backgroundColor: ui.dangerBg,
     borderRadius: 10,
   },
   errorTexto: {
-    color: "#991b1b",
+    color: ui.dangerFg,
     fontSize: 14,
   },
   boton: {
     alignSelf: "flex-start",
-    backgroundColor: "#2563eb",
+    backgroundColor: ui.accent,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 8,
   },
   botonTexto: {
-    color: "#ffffff",
+    color: ui.onAccent,
     fontWeight: "600",
   },
 });

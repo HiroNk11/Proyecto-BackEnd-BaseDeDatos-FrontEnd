@@ -1,3 +1,4 @@
+import { ui } from "@/constants/commerce";
 import { movementLabel } from "../lib/lifecycle";
 import { errorMessage } from "../lib/problem";
 import { useEffect, useState } from "react";
@@ -120,7 +121,7 @@ export default function StockScreen() {
                 disabled={cargando}
                 style={[
                   styles.boton,
-                  { backgroundColor: "#dc2626" },
+                  { backgroundColor: ui.dangerFg },
                   cargando && styles.deshabilitado,
                 ]}
                 onPress={() => {
@@ -133,7 +134,7 @@ export default function StockScreen() {
             </View>
 
             {mensajeExito !== "" && (
-              <Text style={{ color: "#166534", fontWeight: "600" }}>
+              <Text style={{ color: ui.successFg, fontWeight: "600" }}>
                 {mensajeExito}
               </Text>
             )}
@@ -265,7 +266,7 @@ export default function StockScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f3f4f6",
+    backgroundColor: ui.surfaceMuted,
   },
   contenido: {
     flexGrow: 1,
@@ -278,25 +279,25 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   marca: {
-    color: "#2563eb",
+    color: ui.accentFg,
     fontWeight: "600",
   },
   titulo: {
     fontSize: 28,
     fontWeight: "700",
-    color: "#111827",
+    color: ui.text,
   },
   texto: {
     fontSize: 14,
-    color: "#4b5563",
+    color: ui.muted,
   },
   tarjeta: {
     padding: 18,
     gap: 10,
     borderRadius: 14,
-    backgroundColor: "#ffffff",
+    backgroundColor: ui.surface,
     borderWidth: 1,
-    borderColor: "#e5e7eb",
+    borderColor: ui.line,
   },
   fila: {
     flexDirection: "row",
@@ -308,17 +309,18 @@ const styles = StyleSheet.create({
   numero: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#4b5563",
+    color: ui.muted,
   },
   nombre: {
     fontSize: 19,
     fontWeight: "600",
-    color: "#111827",
+    color: ui.text,
   },
   cantidad: {
+    fontVariant: ["tabular-nums"],
     fontSize: 22,
     fontWeight: "700",
-    color: "#111827",
+    color: ui.text,
   },
   tipo: {
     paddingHorizontal: 10,
@@ -329,12 +331,12 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   entrada: {
-    backgroundColor: "#dcfce7",
-    color: "#166534",
+    backgroundColor: ui.successBg,
+    color: ui.successFg,
   },
   salida: {
-    backgroundColor: "#fee2e2",
-    color: "#991b1b",
+    backgroundColor: ui.dangerBg,
+    color: ui.dangerFg,
   },
   paginacion: {
     paddingVertical: 16,
@@ -345,10 +347,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 8,
-    backgroundColor: "#2563eb",
+    backgroundColor: ui.accent,
   },
   botonTexto: {
-    color: "#ffffff",
+    color: ui.onAccent,
     fontWeight: "600",
   },
   deshabilitado: {
@@ -358,9 +360,9 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 10,
     borderRadius: 10,
-    backgroundColor: "#fee2e2",
+    backgroundColor: ui.dangerBg,
   },
   errorTexto: {
-    color: "#991b1b",
+    color: ui.dangerFg,
   },
 });

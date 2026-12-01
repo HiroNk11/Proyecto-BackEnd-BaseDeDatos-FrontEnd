@@ -45,6 +45,14 @@ For older clients, the existing delivery endpoint still accepts `Confirmed → D
 - Inventory history and adjustment forms with mandatory reasons and the version read by the client.
 - Expo cart with a fixed summary, touch-friendly quantity controls, stock limits and order tracking with pull-to-refresh.
 
+### Visual design and accessibility
+
+The Web client defaults to a high-contrast light theme with an accessible dark-mode toggle persisted in `localStorage` (`cp-theme`). Shared semantic tokens cover surfaces, focus, status badges and tabular prices. The shell shows the current JWT role for orientation; API authorization remains authoritative.
+
+Catalog references, a sticky checkout summary, an editable AI copilot, an order progress indicator, audited timelines and a compact reports/export toolbar share the same visual system. Expo uses the matching light palette, readable status badges and touch-friendly controls; native dark mode is not enabled in this iteration.
+
+See [UI implementation and validation](docs/UI-POLISH.md) for reproduction steps and accessibility coverage.
+
 ## AI Order Drafting, Idempotency & n8n Webhooks
 
 ### Review first, transact only on confirmation
@@ -447,6 +455,12 @@ Operational KPIs based on historical order prices, product revenue and stock-tur
 A pending order with a prepared simulated Checkout Pro flow, payment-status badge, signed-notification simulation and authenticated PDF download. Automatic confirmation requires server-side HMAC-SHA256 verification plus payment reverse-fetch; the screenshot is taken before simulated approval so all payment actions remain visible. Pending and credited commercial, non-fiscal receipts were downloaded and verified against the local API without real payment credentials.
 
 ![Pending order showing simulated Mercado Pago checkout, webhook approval action, payment badge and PDF receipt download](docs/screenshots/07-payments-and-receipts.png)
+
+### Optional dark theme
+
+![Operational reporting in the persisted dark theme](docs/screenshots/08-dark-operational-reports.png)
+
+![AI copilot with catalog validation and stock warnings in the dark theme](docs/screenshots/09-dark-ai-copilot.png)
 
 ## Getting Started
 

@@ -1,3 +1,4 @@
+import { ui } from "@/constants/commerce";
 import PaymentPanel from "../components/PaymentPanel";
 import { useEffect, useState } from "react";
 import {
@@ -274,7 +275,7 @@ export default function PedidosScreen() {
               <Text style={s.title}>Pedido #{selected.id}</Text>
               <StatusBadge estado={selected.estado} />
               {detailError.length > 0 && (
-                <Text accessibilityRole="alert" style={{ color: "#a13d35" }}>
+                <Text accessibilityRole="alert" style={{ color: ui.dangerFg }}>
                   {detailError}
                 </Text>
               )}
@@ -343,40 +344,40 @@ export default function PedidosScreen() {
   );
 }
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#f3f6f9" },
+  root: { flex: 1, backgroundColor: ui.canvas },
   content: { padding: 20, paddingBottom: 36, gap: 15, flexGrow: 1 },
   heading: { gap: 12, marginBottom: 8 },
   brand: {
     fontSize: 11,
     letterSpacing: 1.2,
     fontWeight: "700",
-    color: "#39778b",
+    color: ui.accentFg,
   },
-  title: { fontSize: 28, fontWeight: "700", color: "#1b2d38", lineHeight: 34 },
-  text: { color: "#617482", fontSize: 14, lineHeight: 21 },
+  title: { fontSize: 28, fontWeight: "700", color: ui.text, lineHeight: 34 },
+  text: { color: ui.muted, fontSize: 14, lineHeight: 21 },
   primary: {
-    backgroundColor: "#175b72",
+    backgroundColor: ui.accent,
     padding: 14,
     borderRadius: 9,
     minHeight: 48,
     alignItems: "center",
   },
-  white: { color: "#fff", fontWeight: "600" },
+  white: { color: ui.onAccent, fontWeight: "600" },
   filters: { gap: 9, paddingVertical: 4 },
   chip: {
     padding: 12,
     borderWidth: 1,
-    borderColor: "#d4e0e8",
+    borderColor: ui.line,
     borderRadius: 8,
     minHeight: 44,
-    backgroundColor: "#fff",
+    backgroundColor: ui.surface,
   },
-  chosen: { backgroundColor: "#175b72", borderColor: "#175b72" },
-  chipText: { color: "#425d6c", fontSize: 14 },
+  chosen: { backgroundColor: ui.accent, borderColor: ui.accent },
+  chipText: { color: ui.muted, fontSize: 14 },
   card: {
     borderWidth: 1,
-    borderColor: "#dce5eb",
-    backgroundColor: "#fff",
+    borderColor: ui.line,
+    backgroundColor: ui.surface,
     borderRadius: 12,
     padding: 18,
     gap: 12,
@@ -388,14 +389,19 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
   },
-  number: { fontSize: 15, fontWeight: "600", color: "#4b6370" },
-  customer: { fontSize: 18, fontWeight: "600", color: "#1b2d38" },
-  total: { fontSize: 22, fontWeight: "700", color: "#175b72" },
-  link: { color: "#175b72", fontWeight: "600", fontSize: 14 },
+  number: { fontSize: 15, fontWeight: "600", color: ui.muted },
+  customer: { fontSize: 18, fontWeight: "600", color: ui.text },
+  total: {
+    fontVariant: ["tabular-nums"],
+    fontSize: 22,
+    fontWeight: "700",
+    color: ui.accentFg,
+  },
+  link: { color: ui.accentFg, fontWeight: "600", fontSize: 14 },
   secondary: {
     padding: 13,
     borderRadius: 8,
-    backgroundColor: "#e5eef4",
+    backgroundColor: ui.surfaceMuted,
     minHeight: 46,
     alignItems: "center",
   },
@@ -409,8 +415,8 @@ const s = StyleSheet.create({
   disabled: { opacity: 0.4 },
   success: {
     padding: 14,
-    backgroundColor: "#e1f3e8",
-    color: "#226445",
+    backgroundColor: ui.successBg,
+    color: ui.successFg,
     borderRadius: 8,
     fontSize: 14,
   },

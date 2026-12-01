@@ -1,3 +1,4 @@
+import { ui } from "@/constants/commerce";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -174,9 +175,9 @@ const s = StyleSheet.create({
     padding: 16,
     gap: 12,
     borderWidth: 1,
-    borderColor: "#dce4ed",
+    borderColor: ui.line,
     borderRadius: 10,
-    backgroundColor: "#fff",
+    backgroundColor: ui.surface,
   },
   title: { fontSize: 18, fontWeight: "700" },
   badge: {
@@ -185,22 +186,22 @@ const s = StyleSheet.create({
     borderRadius: 6,
     fontWeight: "700",
   },
-  ok: { color: "#176647", backgroundColor: "#e8f5ed" },
-  danger: { color: "#9a372e" },
-  pending: { color: "#865410", backgroundColor: "#fff4db" },
+  ok: { color: ui.successFg, backgroundColor: ui.successBg },
+  danger: { color: ui.dangerFg },
+  pending: { color: ui.warningFg, backgroundColor: ui.warningBg },
   primary: {
     minHeight: 48,
     padding: 14,
-    backgroundColor: "#175b72",
+    backgroundColor: ui.accent,
     borderRadius: 8,
     alignItems: "center",
   },
-  white: { color: "#fff", fontWeight: "700" },
+  white: { color: ui.onAccent, fontWeight: "700" },
   secondary: {
     minHeight: 44,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#cbd5e1",
+    borderColor: ui.line,
     borderRadius: 8,
     alignItems: "center",
   },
