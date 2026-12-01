@@ -156,3 +156,15 @@ test("reports: download filenames cannot introduce paths and bars handle empty d
   assert.equal(reports.reportFilename(undefined,"fallback.csv"),"fallback.csv");
   assert.equal(reports.reportBar(0,0),0);assert.equal(reports.reportBar(200,100),100);assert.equal(reports.reportBar(25,100),25);
 });
+
+for (const client of ["ComercioPedidos/frontend","comercio-pedidos-mobile"]) {
+ const payments = await load(client,"payments");
+ test(`${client}: payment state badges and trusted Checkout Pro origins`, () => {
+  assert.equal(payments.paymentTone("Aprobado"),"success");assert.equal(payments.paymentTone("Rechazado"),"danger");assert.equal(payments.paymentTone("Pendiente"),"pending");
+  assert.equal(payments.validCheckoutUrl("https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=42"),true);
+  for(const url of ["javascript:alert(1)","https://mercadopago.com.ar.evil.example/checkout","https://user:password@www.mercadopago.com.ar/checkout","http://www.mercadopago.com.ar/checkout","/pedidos?checkout=simulado"]) assert.equal(payments.validCheckoutUrl(url),false);
+ });
+ test(`${client}: PDF downloads reject error/HTML bodies before saving`, () => {
+  payments.validatePdf(new TextEncoder().encode("%PDF-1.4\nfixture"));assert.throws(()=>payments.validatePdf(new TextEncoder().encode("<html>Error</html>")),/PDF válido/);assert.throws(()=>payments.validatePdf(new Uint8Array()));
+ });
+}

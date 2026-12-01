@@ -107,6 +107,18 @@ async function mock(page, state) {
     const resource = url.pathname.toLowerCase();
     if (state.forbid && resource.includes("pedidos"))
       return send(403, { title: "Forbidden", status: 403 });
+    const paymentRoute = /\/pedidos\/(\d+)\/(pago|preferencia-pago|simular-pago|comprobante)$/.exec(resource);
+    if(paymentRoute) {
+      const id=Number(paymentRoute[1]);const operation=paymentRoute[2];state.payments??={};
+      const current=state.payments[id]||{estadoPago:"Pendiente",mode:"simulated",pagoId:null,monto:state.orders.find(order=>order.id===id)?.total||18500,moneda:"ARS",fechaAcreditacionUtc:null,metodoPago:null,requiereRevision:false};
+      if(operation==="pago") return send(200,current);
+      if(operation==="preferencia-pago") {state.preferences=(state.preferences||0)+1;await new Promise(resolve=>setTimeout(resolve,250));return send(200,{preferenceId:`sim-pref-${id}`,initPoint:`/pedidos?checkout=simulado&pedidoId=${id}`,sandboxInitPoint:null,mode:"simulated"});}
+      if(operation==="simular-pago") {state.simulations=(state.simulations||0)+1;await new Promise(resolve=>setTimeout(resolve,250));state.payments[id]={...current,estadoPago:"Aprobado",pagoId:`sim-payment-${id}`,metodoPago:"simulado"};const order=state.orders.find(order=>order.id===id);if(order){order.estado="Confirmado";order.historial.push({id:2,estadoAnterior:"Pendiente",estadoNuevo:"Confirmado",fechaUtc:"2026-11-30T12:00:00Z",usuarioId:"mercadopago:sim-payment"});}return send(200,state.payments[id]);}
+      if(operation==="comprobante") {
+        if(state.pdfUnauthorized) return send(401,{status:401,title:"Unauthorized"});
+        return route.fulfill({status:200,headers:{...headers,"Content-Disposition":`attachment; filename="comprobante-pedido-${id}.pdf"`},contentType:"application/pdf",body:state.badPdf?"error html":"%PDF-1.4\nfixture\n%%EOF"});
+      }
+    }
     if (resource.startsWith("/api/reportes/")) {
       state.reportQueries ??= [];state.reportQueries.push(url.search);
       if(state.reportDenied) return send(403,{status:403,title:"Forbidden"});
@@ -733,14 +745,33 @@ async function stage5(browser) {
   state.reportDenied=true;await page.getByRole("button",{name:"Actualizar métricas",exact:true}).click();await page.getByText("Acceso restringido",{exact:true}).waitFor();assert.equal(await page.getByRole("button",{name:"Exportar Pedidos CSV",exact:true}).count(),0);
   assert.deepEqual(errors,[]);await page.close();console.log("PASS Stage5: KPI dashboard, UTC quick ranges, applied filters, four downloads, blob ProblemDetails, double-click guard, invalid dates, 403 and responsive width.");
 }
+
+async function stage6(browser) {
+ for(const mobile of [false,true]) {
+  const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1440,height:1080},acceptDownloads:true});const state=fixtures();await mock(page,state);
+  await page.goto(mobile?"http://localhost:8087":"http://localhost:4175/pedidos");await page.getByLabel("Access token").fill(token);await page.getByRole("button",{name:mobile?"Usar token":"Usar token y recargar datos",exact:true}).click();
+  if(mobile) await page.getByRole("tab",{name:"Pedidos",exact:true}).click();
+  await page.getByRole("button",{name:mobile?"Ver pedido 10":"Ver detalle",exact:true}).first().click();
+  await page.getByRole("button",{name:mobile?"Pagar ahora":"Pagar con Mercado Pago",exact:true}).click();
+  await page.getByText(mobile?"Checkout de prueba listo. Usá Simular acreditación; no hay cobro real.":"Checkout de prueba preparado. Usá Simular acreditación webhook; no se realizará ningún cobro real.",{exact:true}).waitFor();assert.equal(state.preferences,1);
+  await page.getByRole("button",{name:"Simular acreditación webhook",exact:true}).dblclick();await page.getByText("Aprobado",{exact:true}).waitFor();assert.equal(state.simulations,1);
+  const downloadPromise=page.waitForEvent("download");await page.getByRole("button",{name:mobile?"Descargar comprobante":"Descargar comprobante (PDF)",exact:true}).click();const download=await downloadPromise;assert.match(download.suggestedFilename(),/comprobante-pedido-10\.pdf$/);assert.equal(await download.failure(),null);
+  state.badPdf=true;await page.getByRole("button",{name:mobile?"Descargar comprobante":"Descargar comprobante (PDF)",exact:true}).click();await page.getByText("La API no devolvió un comprobante PDF válido.",{exact:true}).waitFor();state.badPdf=false;
+  await page.screenshot({path:path.join(output,mobile?"mobile-pagos.png":"web-pagos.png"),fullPage:true});
+  state.pdfUnauthorized=true;await page.getByRole("button",{name:mobile?"Descargar comprobante":"Descargar comprobante (PDF)",exact:true}).click();await page.getByText("Sesión requerida o expirada",{exact:true}).waitFor();await page.close();
+ }
+ console.log("PASS Stage6: Web/Expo simulated checkout, single signed-simulation request, refreshed approved badge/order, authenticated PDF download, malformed PDF rejection and expired session.");
+}
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   try {
+    if(process.env.UX_ONLY === "payments") {await stage6(browser);return;}
     await web(browser);
     await mobile(browser);
     await stage3(browser);
     await stage4(browser);
     await stage5(browser);
+    await stage6(browser);
   } finally {
     await browser.close();
   }

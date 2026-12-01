@@ -1,3 +1,4 @@
+import PaymentPanel from "../components/PaymentPanel";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -291,6 +292,18 @@ export default function PedidosScreen() {
                 </View>
               ))}
               <Text style={s.total}>Total {money(selected.total)}</Text>
+              <PaymentPanel
+                key={`payment-${selected.id}-${selected.estado}`}
+                id={selected.id}
+                estado={selected.estado}
+                disabled={detailBusy || detailRefreshing}
+                onBusyChange={setDetailBusy}
+                onUpdated={async () => {
+                  setSelected(await obtenerPedido(selected.id));
+                  setLoading(true);
+                  setRevision((v) => v + 1);
+                }}
+              />
               <Text style={s.customer}>Historial de estados</Text>
               {(selected.historial || []).map((entry) => (
                 <View key={entry.id} style={s.card}>
@@ -311,7 +324,7 @@ export default function PedidosScreen() {
                 onBusyChange={setDetailBusy}
                 pedidoId={selected.id}
                 estado={selected.estado}
-                deshabilitado={loading || detailRefreshing}
+                deshabilitado={loading || detailRefreshing || detailBusy}
                 onActualizado={updated}
               />
               <Pressable

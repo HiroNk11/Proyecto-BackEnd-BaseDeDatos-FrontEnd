@@ -1,3 +1,5 @@
+import PaymentPanel from "../components/PaymentPanel";
+import { obtenerPedido } from "../services/pedidoService";
 import OrderDraftAssistant from "../components/OrderDraftAssistant";
 import { createOrderAttempt } from "../lib/orderDraft";
 import { useCallback, useRef, useState, type FormEvent } from "react";
@@ -382,7 +384,21 @@ export default function Pedidos() {
             </table>
           </div>
           <p className="order-total">Total {money(selected.total)}</p>
-          <OrderTimeline id={selected.id} />
+          <PaymentPanel
+            key={`payment-${selected.id}-${selected.estado}`}
+            id={selected.id}
+            estado={selected.estado}
+            disabled={processing}
+            onBusyChange={setProcessing}
+            onUpdated={async () => {
+              setSelected(await obtenerPedido(selected.id));
+              orders.refresh();
+            }}
+          />
+          <OrderTimeline
+            key={`timeline-${selected.id}-${selected.estado}`}
+            id={selected.id}
+          />
           <div className="modal-actions">
             {selected.estado === "Pendiente" && (
               <button
