@@ -17,3 +17,6 @@ TestResults/
 
 # Local browser QA output
 .ux-artifacts/
+
+.env.*
+!.env.example

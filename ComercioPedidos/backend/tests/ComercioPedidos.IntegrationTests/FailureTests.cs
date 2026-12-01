@@ -20,6 +20,7 @@ public sealed class FailureTests
         var raw = await response.Content.ReadAsStringAsync();
         Assert.DoesNotContain("fake-private-marker", raw); Assert.DoesNotContain("InvalidOperationException", raw); Assert.DoesNotContain("stackTrace", raw);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(); Assert.True(problem.TryGetProperty("traceId", out _)); Assert.True(problem.TryGetProperty("mensaje", out _));
+        Assert.Equal(response.Headers.GetValues("X-Correlation-ID").Single(), problem.GetProperty("correlationId").GetString());
     }
 
     [Theory]

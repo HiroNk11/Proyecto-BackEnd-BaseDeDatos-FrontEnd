@@ -56,3 +56,31 @@ jobs:
       - if: matrix.project == 'ComercioPedidos/frontend'
         run: npm test
       - run: npm run lint
+
+  docker-compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate ephemeral CI configuration
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import secrets
+          from pathlib import Path
+          values = {'MSSQL_SA_PASSWORD': 'Aa1!' + secrets.token_hex(24), 'SQL_APP_PASSWORD': "Bb2!';" + secrets.token_hex(24), 'OIDC_AUTHORITY': 'https://issuer.invalid', 'OIDC_AUDIENCE': 'compose-smoke', 'WEB_PORT': '8088', 'WEB_ORIGIN': 'http://localhost:8088', 'SEED_DEMO_DATA': 'true'}
+          Path('.env').write_text(''.join(f'{key}={value}\n' for key, value in values.items()))
+          PY
+          docker compose config --quiet
+      - name: Build and start real SQL Server, initializer, API and Nginx
+        run: docker compose up --build -d
+      - name: Verify the complete running stack
+        run: python3 tests/compose-smoke.py
+      - name: Diagnose failures
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail 100
+      - name: Remove isolated CI containers and data
+        if: always()
+        run: docker compose down -v --remove-orphans
