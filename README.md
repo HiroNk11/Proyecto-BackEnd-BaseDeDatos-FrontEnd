@@ -1,5 +1,7 @@
 # ComercioPedidos
 
+[English](README.md) · [Español](README.es.md)
+
 **Commercial operations, transactional inventory and auditable order tracking.**
 
 ComercioPedidos is a full-stack commercial and inventory management system built with **.NET 10, SQL Server, React + TypeScript and Expo React Native + TypeScript**. It brings customer records, product availability, order fulfillment and stock movements into one API shared by Web and Mobile.
@@ -471,15 +473,14 @@ A pending order with a prepared simulated Checkout Pro flow, payment-status badg
 - Git and the pinned EF CLI restored from `.config/dotnet-tools.json`.
 - For native Mobile: a device/development build or emulator compatible with Expo SDK 57. Web export does not require native build tools; an iOS simulator requires macOS.
 
-Commands use PowerShell and start at the repository root unless a `Set-Location` command says otherwise. Use a branch containing Stages 1–3; during review, that implementation is on [the Stage 3 branch](https://github.com/HiroNk11/Proyecto-BackEnd-BaseDeDatos-FrontEnd/tree/codex/etapa3-trazabilidad-2026-11-27).
+Commands use PowerShell and start at the repository root unless a `Set-Location` command says otherwise. Stages 1–6 and the UI refresh are integrated in `main`.
 
 ### 1. Restore Dependencies and Configure SQL Server
 
 ```powershell
 git clone https://github.com/HiroNk11/Proyecto-BackEnd-BaseDeDatos-FrontEnd.git
 Set-Location Proyecto-BackEnd-BaseDeDatos-FrontEnd
-# Before the Stage 3 merge, check out its implementation:
-git switch codex/etapa3-trazabilidad-2026-11-27
+git switch main
 
 $api = 'ComercioPedidos/backend/ComercioPedidos.API'
 dotnet restore ComercioPedidos/backend/ComercioPedidos.slnx --force
@@ -578,7 +579,7 @@ dotnet test ComercioPedidos/backend/ComercioPedidos.slnx --no-build
 Remove-Item Env:COMERCIO_TEST_SQL_SERVER
 ```
 
-There are **75 .NET test cases**: 28 unit and 47 integration cases. Without the SQL variable, general integration tests use SQLite and the SQL-specific migration case is skipped. With LocalDB, all 75 run, including a schema upgrade with existing data, repeat migration application and concurrency checks. Test factories create uniquely named temporary databases and remove them afterward.
+There are **189 .NET test cases**: 56 unit and 133 integration cases on SQL Server. The SQLite lane passes 184 and skips five SQL Server-specific cases. Test factories create uniquely named temporary databases and remove them afterward. Earlier stage-specific verification sections retain their historical milestone counts.
 
 In **each client directory**:
 
@@ -588,7 +589,7 @@ npm run lint
 npm run build
 ```
 
-In `ComercioPedidos/frontend`, `npm test` runs **12 client-core tests** across both clients. Expo's build exports Android, iOS and Web bundles; it does not create signed APK/IPA artifacts or replace device testing.
+In `ComercioPedidos/frontend`, `npm test` runs **25 client-core tests** across both clients. Expo's build exports Android, iOS and Web bundles; it does not create signed APK/IPA artifacts or replace device testing.
 
 For Playwright regression checks, start Web on **4175** and Expo Web on **8087**, then run `npm run test:ux` from the Web directory. These tests use controlled HTTP fixtures and Chrome; they do not seed a real deployment. See [client test instructions](UX-ETAPA2.md) for server commands. The screenshots above were captured separately against the real local API.
 
