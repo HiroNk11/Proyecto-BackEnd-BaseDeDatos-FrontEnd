@@ -363,6 +363,12 @@ Operational KPIs based on historical order prices, product revenue and stock-tur
 
 ![Operational reporting dashboard with sales KPIs, product comparison bars, order-state summary and CSV/XLSX export controls](docs/screenshots/06-operational-reports.png)
 
+### Checkout Pro and payment receipts
+
+A pending order with a prepared simulated Checkout Pro flow, payment-status badge, signed-notification simulation and authenticated PDF download. Automatic confirmation requires server-side HMAC-SHA256 verification plus payment reverse-fetch; the screenshot is taken before simulated approval so all payment actions remain visible. Pending and credited commercial, non-fiscal receipts were downloaded and verified against the local API without real payment credentials.
+
+![Pending order showing simulated Mercado Pago checkout, webhook approval action, payment badge and PDF receipt download](docs/screenshots/07-payments-and-receipts.png)
+
 ## Getting Started
 
 ### Prerequisites
