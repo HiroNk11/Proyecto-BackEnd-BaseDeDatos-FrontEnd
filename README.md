@@ -317,6 +317,85 @@ tests/                               # Client-core and browser checks
 docs/screenshots/                     # Local application screenshots
 ```
 
+## Deployment audit and hosting configuration
+
+The repository's `.github/workflows/calidad.yml` validates pull requests and pushes to `main`: backend builds/tests on Linux and SQL Server LocalDB, Web/Mobile checks, and now a real Docker Compose smoke test. **It does not deploy the application to a hosting provider.** No Vercel/Render/Pages application deployment binding is defined in this repository.
+
+The public `chatgpt.site` URL is a separate interactive showcase. The audit on 2026-12-01 confirmed HTTP 200; the initial browser render did not request a ComercioPedidos backend API. This observation does not establish a GitHub branch binding, SQL schema version or deployment of this application. No hosting credentials or provider dashboard configuration are present to verify those settings. Repository commits do not automatically update that separate showcase.
+
+For an actual hosted full-stack deployment, the hosting administrator must:
+
+1. Connect this repository and select **`main` after reviewing/merging the operations PR**. Use the backend/frontend Dockerfiles and build contexts below; configure the public domain and HTTPS termination explicitly.
+2. Configure a persistent SQL Server database, HTTPS OIDC authority/audience/issuer and restricted CORS origins through the provider's secret/environment store. The API validates tokens; it does not provide a password login/token-issuing endpoint.
+3. Run the **single-instance initializer/release command** with a migration credential before starting/upgrading API replicas: `dotnet ComercioPedidos.API.dll --Database:InitializeOnly=true`. Supply `ConnectionStrings__ComercioPedidos`; keep `Database__SeedDemoData=false` for business databases. The initializer applies the existing migration chain through Stage 6 (`20261201013321_PagosMercadoPagoYWebhooks`); it does not introduce a new schema migration.
+4. Start API replicas with a separate runtime credential, forward `/api/` to the API, and configure only known proxy IPs. Set Web's `VITE_API_URL` at build time (`/api` for same-origin proxying); Mobile still uses its existing `EXPO_PUBLIC_API_URL` token adapter.
+5. Use `/health/live` for process liveness and `/health/ready` for database readiness. Verify migration history, representative authenticated operations and the deployed commit before switching traffic. Configure backups, TLS, external OIDC throttling and licensed SQL Server settings in the hosting platform.
+
+The Compose workflow is CI evidence of a reproducible stack, not an automatic deployment to the public showcase or a substitute for hosting secrets/configuration.
+
+## Run the Full Stack with Docker Compose
+
+Requires a running Docker Engine with Compose v2, an x86-64 SQL Server-compatible host and enough memory for SQL Server (at least 2 GB for SQL alone). The published images and SDK are Linux containers. Docker was unavailable on the local Windows editing host; the added Linux CI job builds and exercises the actual containers.
+
+```powershell
+Copy-Item .env.example .env
+# Edit .env: set independent generated MSSQL_SA_PASSWORD and SQL_APP_PASSWORD
+# (20–128 characters; uppercase, lowercase, digits and symbols).
+# Configure your existing HTTPS OIDC_AUTHORITY and OIDC_AUDIENCE.
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps -a
+```
+
+Open **http://localhost:8080**. SQL Server and the API are not published on host ports; Nginx serves the SPA and proxies `/api/` and `/health/`. The Web image is built with `VITE_API_URL=/api`, so existing bearer-token adapters and API contracts remain unchanged. Paste a valid access token using the existing development session controls, or configure the token provider as documented below. There is no anonymous development-auth bypass.
+
+The dependency chain is **healthy SQL Server → successful one-shot initialization → ready API → Nginx**. `initialize` exiting with code 0 is expected. A failed migration blocks API/Web startup. The API runs as the .NET image's non-root user; Nginx uses an unprivileged image.
+
+- `initialize` alone receives the SQL administrator connection. It migrates the database and creates/updates the fixed `comercio_app` login with reader/writer roles, not schema/server administration. The running API receives only application credentials; discrete `Database__*` fields are assembled with `SqlConnectionStringBuilder` so password punctuation cannot inject connection options. Existing `ConnectionStrings__ComercioPedidos` configuration remains supported outside Compose. Do not run concurrent initializers; use one release job before scaling replicas.
+- `SEED_DEMO_DATA=false` by default. Explicitly setting it to `true` seeds only an empty business database, in a transaction: three fictional products, one fictional customer, initial stock audit rows and low-stock outbox events. A repeat does not duplicate data; existing business data prevents demonstration seeding.
+- `OPENAI_API_KEY` is optional; empty uses deterministic drafting. Compose leaves outgoing webhooks disabled and Mercado Pago credentials empty, keeping payments simulated. Configure real integrations separately through deployment secrets and approved callback URLs.
+- `.env.example` contains **no passwords or keys**. `.env` and variants are ignored and excluded from build contexts. Environment secrets can still be inspected by Docker administrators; use the hosting secret manager for production. Avoid publishing expanded `docker compose config` output; `--quiet` validates without printing values.
+- SQL Server **Developer** is the local/test default, not a production license. Set `MSSQL_PID` to an appropriately licensed edition for production. The internal self-signed SQL certificate is trusted for this private local Compose network; hosted SQL should use proper certificate validation.
+- Only Nginx's configured `PROXY_IP` is trusted for forwarding. Its config overwrites client-supplied forwarding headers. If the subnet conflicts, change `COMPOSE_SUBNET` and `PROXY_IP` together. The API defaults to HTTPS redirection outside Development/Testing; Compose explicitly disables it for the internal HTTP hop/local example. Configure TLS and the trusted HTTPS edge before public exposure rather than blindly trusting forwarded headers.
+
+Useful operations:
+
+```sh
+docker compose logs -f api
+# Repeat migrations/login setup and opt-in seed after a database/image change:
+docker compose run --rm initialize
+docker compose up --build -d
+# Stop while preserving SQL data:
+docker compose down
+```
+
+`sql-data` persists the database. Changing a password in an environment file does not, by itself, rotate the existing SQL `sa` password. Coordinate administrator password rotation with SQL Server; the initializer updates the application login when supplied valid migration credentials. `docker compose down -v` deletes data and is used only for isolated CI cleanup.
+
+### Health, correlation and rate limits
+
+| Endpoint / feature | Behavior |
+| --- | --- |
+| `GET /health/live` | Anonymous, uncached 200 while the request pipeline is live; never contacts SQL Server |
+| `GET /health/ready` | Anonymous, uncached 200 with a database connection; 503 on an unavailable database; status-only JSON without connection/exception details |
+| Nginx `GET /healthz` | Checks the static Web server independently |
+| `X-Correlation-ID` | Returned on successful and error responses; a single safe ASCII value of 1–64 letters/digits/`._-` is accepted, otherwise a fresh identifier is generated |
+| Error correlation | `ProblemDetails` includes `correlationId`; the existing `traceId` and client-compatible `mensaje` remain available |
+
+Correlation IDs flow through structured logging scopes and request-completion logs. Logs omit query strings, bodies, bearer tokens and credentials. Compose enables JSON console logging with scopes; CORS exposes `X-Correlation-ID`, `Retry-After` and the existing `Content-Disposition`. Correlation IDs are caller-controlled support references, not identity credentials.
+
+`AddRateLimiter` keeps the existing named AI/payment policies and adds an authentication perimeter for **unauthenticated requests to protected `/api` routes**, plus the `/api/auth` namespace if a token endpoint is ever added. No new login endpoint is introduced. Public payment callbacks keep their existing dedicated IP limit. Health checks are exempt.
+
+| Configuration | Default |
+| --- | --- |
+| `RateLimiting__AiDraftPermitLimit` | 10 requests per authenticated subject per window |
+| `RateLimiting__AuthenticationPermitLimit` | 30 protected anonymous/auth-namespace requests per IP per window |
+| `RateLimiting__WindowSeconds` | 60 seconds |
+| Payment webhook / payment simulation | Existing 120/IP and 20/subject per minute, respectively |
+
+All quotas are fixed-window, queue-free and **per API instance**, resetting on restart. Rejections return **429 `application/problem+json`**, a useful title/detail, correlation and `Retry-After` seconds. JWT authentication runs before subject-based quotas; use your gateway/identity provider to throttle token validation/issuance before it reaches the API, and use an appropriate shared edge quota when scaling horizontally. Do not trust arbitrary `X-Forwarded-For` values or treat these in-memory limits as a distributed abuse-control system.
+
+CI's `tests/compose-smoke.py` verifies real SQL migrations, repeatable seed, non-admin runtime login, SPA fallback, Nginx/API health, correlation propagation and 429 behavior even when a caller spoofs forwarded addresses. New xUnit integration tests cover health dependency isolation, sanitized readiness failure, correlation validation/error propagation, quota partitioning and seed repeatability.
+
 ## Screenshots Gallery
 
 Captured against the real API using an isolated SQL Server LocalDB database with fictional apparel, customers and orders. All images are **1440 × 1080, device scale factor 1**, with the existing Spanish UI and a UTC browser timezone. Sizes and colors are product labels in this dataset, not a separate variant model.
