@@ -57,11 +57,23 @@ See [UI implementation and validation](docs/UI-POLISH.md) for reproduction steps
 
 ## AI Order Drafting, Idempotency & n8n Webhooks
 
+### Preview / Testing Mode — security review pending
+
+The AI Order Assistant is **experimental and defaults to `Preview`**, pending a cybersecurity audit before production enablement. Web and Expo display the testing badge and scope notice. `AiAssistant:Mode` accepts exactly `Disabled`, `Preview` (default) or `Enabled`; invalid values fail startup. Set `AiAssistant__Mode=Disabled` to return **503 `application/problem+json`**, without reading the catalog or invoking either parser. Configure it with environment variables or `dotnet user-secrets set "AiAssistant:Mode" "Preview" --project ComercioPedidos/backend/ComercioPedidos.API`.
+
+Both Preview and Enabled enforce the same controls: strict 3–400-character input, normalization of CR/LF/tab whitespace, rejection of hidden/bidi/control characters, instruction/code/URL patterns and unrelated requests. A bounded scope guard runs before the external provider (and before the fallback); rejected input returns **400 ProblemDetails** without an LLM call. Quantified unknown products remain warnings in an otherwise valid draft. Normalization does not log or echo rejected input. Existing JWT/ownership checks and per-user rate limits still apply.
+
+The provider receives a strict JSON schema and only active catalog IDs, names, variants and prices, with no tools or database write capability. Its system prompt forbids unrelated answers and instructions embedded in user text. Every returned ID/candidate is checked against a fresh, untracked active-product query; prices and stock always come from the database. Drafting never saves orders, changes stock or emits outbox events. Confirmation remains an explicit action through the existing transactional checkout.
+
+**Security boundary:** pattern/intent checks are conservative heuristics, not a guarantee against all prompt injections. Structured Outputs constrain shape, not truth. `Enabled` is an explicit operational setting, not security approval, and does not bypass any guard or remove the experimental UI notice. Complete adversarial testing, privacy/provider review, monitoring and an independent cybersecurity audit before enabling production use. Deploy with `Disabled` where preview access is not approved. No external API key is needed for the local test/demo path.
+
+
+
 ### Review first, transact only on confirmation
 
 **The assistant never creates an order, writes to the database or reserves stock.** Web's **Crear pedido con asistente** and Expo's **Pedido rápido por texto** turn a customer's message into a reviewable draft. Correct quantities, choose ambiguous variants or remove unresolved lines, then transfer the draft to the existing checkout. Only `POST /api/pedidos` performs the transactional reservation, using current database prices and stock.
 
-`POST /api/pedidos/borrador-ia` requires a valid bearer token and the same `Admin` / `Operador` / owning `Cliente` policy as order creation. The customer ID is checked before parsing. Requests are limited to 4,000 characters, 100 draft lines and 400 active catalog entries, with 10 draft requests per authenticated subject per minute **per API instance** (429 `ProblemDetails` above that limit).
+`POST /api/pedidos/borrador-ia` requires a valid bearer token and the same `Admin` / `Operador` / owning `Cliente` policy as order creation. The customer ID is checked before parsing. Requests are limited to 400 characters, 100 draft lines and 400 active catalog entries, with 10 draft requests per authenticated subject per minute **per API instance** (429 `ProblemDetails` above that limit).
 
 ```http
 POST /api/pedidos/borrador-ia

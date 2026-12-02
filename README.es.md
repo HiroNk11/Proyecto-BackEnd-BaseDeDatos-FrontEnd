@@ -42,7 +42,7 @@ Web inicia en tema claro y permite tema oscuro persistido en `localStorage` (`cp
 
 ### Revisar antes de confirmar
 
-`POST /api/pedidos/borrador-ia` requiere sesión y la misma política de acceso al cliente que crear pedidos. Valida propiedad antes de interpretar; admite hasta 4000 caracteres, 100 líneas y 400 productos activos. La IA **no escribe en la base ni modifica stock**: devuelve un borrador para revisión, que usa el checkout transaccional existente.
+`POST /api/pedidos/borrador-ia` requiere sesión y la misma política de acceso al cliente que crear pedidos. Valida propiedad antes de interpretar; admite hasta 400 caracteres, 100 líneas y 400 productos activos. La IA **no escribe en la base ni modifica stock**: devuelve un borrador para revisión, que usa el checkout transaccional existente.
 
 ```http
 POST /api/pedidos/borrador-ia
@@ -310,3 +310,14 @@ Capturas 1440×1080, escala 1; datos ficticios, sin tokens visibles. [Procedenci
 ![Copilot y advertencias en tema oscuro](docs/screenshots/09-dark-ai-copilot.png)
 
 La [referencia técnica en inglés](README.md) conserva ejemplos adicionales y resultados históricos por etapa. Los identificadores, contratos y documentos históricos permanecen en su idioma original; esta guía permite conocer, configurar y verificar el proyecto en español.
+
+
+### Preview / Modo Pruebas — auditoría de seguridad pendiente
+
+El Asistente de Pedidos IA es **experimental y utiliza `Preview` por defecto**. Requiere auditoría de ciberseguridad antes de habilitarse en producción. Web y Expo muestran el badge y la nota de alcance. `AiAssistant:Mode` admite exactamente `Disabled`, `Preview` (predeterminado) o `Enabled`; otros valores impiden el arranque. `AiAssistant__Mode=Disabled` devuelve **503 `application/problem+json`** sin consultar catálogo ni invocar parsers. Puede configurarse por variables de entorno o `dotnet user-secrets set "AiAssistant:Mode" "Preview" --project ComercioPedidos/backend/ComercioPedidos.API`.
+
+Preview y Enabled conservan los mismos controles: texto de 3–400 caracteres, normalización de CR/LF/tab, rechazo de caracteres invisibles/de control/bidireccionales y patrones de instrucciones, código, URLs o consultas ajenas al pedido. El guard de alcance se ejecuta antes del proveedor externo y del fallback; los rechazos devuelven **400 ProblemDetails**, sin llamadas LLM. Los productos desconocidos con cantidad siguen generando advertencias en borradores válidos. No se registra ni refleja el texto rechazado. Se mantienen JWT, propiedad del cliente y rate limiting.
+
+El proveedor recibe esquema JSON estricto y solo IDs, nombres, variantes y precios del catálogo activo; no dispone de herramientas ni escrituras en base de datos. El system prompt prohíbe respuestas ajenas al esquema y obedecer instrucciones del texto del usuario. Cada ID/candidato se valida contra una nueva consulta sin tracking de productos activos; precios y stock proceden siempre de la base. El borrador no crea pedidos, modifica stock ni emite eventos outbox. La confirmación explícita utiliza el checkout transaccional existente.
+
+**Límite de seguridad:** los filtros de patrones/intención son heurísticos conservadores, no una garantía contra toda prompt injection. Structured Outputs restringe la forma, no la veracidad. `Enabled` es una decisión operativa, no una aprobación de seguridad; no omite controles ni retira el aviso experimental. Antes de producción se requieren pruebas adversariales, revisión de privacidad/proveedor, monitoreo y auditoría independiente. Utilizar `Disabled` donde no esté aprobado el acceso Preview. El modo local de pruebas/demo no necesita API key externa.

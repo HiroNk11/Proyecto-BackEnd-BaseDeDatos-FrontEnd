@@ -696,6 +696,9 @@ async function stage4(browser) {
     if(mobile) await page.getByRole("button",{name:"Cliente Demo",exact:true}).click();
     else await page.getByLabel("Cliente del borrador",{exact:true}).selectOption("1");
     await page.getByLabel("Mensaje del cliente",{exact:true}).fill("2 remeras y 5 buzos");
+    await page.getByText("Modo Pruebas / Preview",{exact:true}).waitFor();
+    await page.getByText(/Función experimental en modo de pruebas/).waitFor();
+    assert.equal(await page.locator("textarea").getAttribute("maxlength"), "400");
     await page.getByRole("button",{name:"Generar borrador",exact:true}).click();
     const transfer=page.getByRole("button",{name:mobile ? "Revisar en carrito" : "Revisar en checkout",exact:true});
     await page.getByText("Stock insuficiente: hay 3 disponibles",{exact:true}).waitFor();

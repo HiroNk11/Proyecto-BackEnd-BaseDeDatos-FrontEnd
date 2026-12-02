@@ -94,7 +94,10 @@ export default function OrderDraftModal({
     >
       <SafeAreaView style={s.root}>
         <View style={s.header}>
-          <Text style={s.title}>Pedido rápido por texto</Text>
+          <View style={s.titleBlock}>
+            <Text style={s.title}>Pedido rápido por texto</Text>
+            <Text style={s.previewBadge}>Modo Pruebas / Preview</Text>
+          </View>
           <Pressable
             accessibilityRole="button"
             disabled={busy}
@@ -151,7 +154,7 @@ export default function OrderDraftModal({
           <TextInput
             accessibilityLabel="Mensaje del cliente"
             multiline
-            maxLength={4000}
+            maxLength={400}
             editable={!busy}
             style={s.input}
             placeholder="Necesito 3 remeras negras talle L y 2 buzos grises M"
@@ -161,6 +164,11 @@ export default function OrderDraftModal({
               reset();
             }}
           />
+          <Text style={s.previewNote}>
+            Función experimental en modo de pruebas (sujeta a auditoría de
+            seguridad). Uso exclusivo para armado de borradores de pedidos del
+            catálogo.
+          </Text>
           <Text>
             Si hay un proveedor IA configurado, se envían el texto y el
             catálogo. Evitá datos personales y de pago.
@@ -323,7 +331,21 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
     gap: 8,
   },
-  title: { fontSize: 19, fontWeight: "700", flex: 1 },
+  titleBlock: { flex: 1, gap: 6 },
+  previewBadge: {
+    color: ui.text,
+    backgroundColor: ui.surface,
+    borderWidth: 1,
+    borderColor: ui.line,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    alignSelf: "flex-start",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  previewNote: { color: ui.text, fontSize: 13, lineHeight: 19 },
+  title: { fontSize: 19, fontWeight: "700" },
   content: { padding: 20, gap: 12 },
   label: { fontWeight: "700", fontSize: 16 },
   button: {
