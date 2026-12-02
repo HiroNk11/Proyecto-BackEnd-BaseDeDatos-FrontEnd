@@ -57,6 +57,7 @@ export default function OrderDraftAssistant({
   }
   return (
     <Modal title="Crear pedido con asistente" busy={busy} onClose={onClose}>
+      <p className="preview-badge">Modo Pruebas / Preview</p>
       <p className="copilot-label">Copiloto comercial · revisión asistida</p>
       <p>
         Convertí el mensaje de un cliente en un borrador. No se reserva stock
@@ -96,7 +97,7 @@ export default function OrderDraftAssistant({
           <textarea
             required
             minLength={3}
-            maxLength={4000}
+            maxLength={400}
             rows={4}
             value={text}
             disabled={busy}
@@ -107,6 +108,11 @@ export default function OrderDraftAssistant({
             }}
           />
         </label>
+        <small>
+          Función experimental en modo de pruebas (sujeta a auditoría de
+          seguridad). Uso exclusivo para armado de borradores de pedidos del
+          catálogo.
+        </small>
         <small>
           Si se configuró un proveedor IA, el texto y el catálogo activo se
           envían a ese proveedor. No pegues datos personales ni medios de pago.

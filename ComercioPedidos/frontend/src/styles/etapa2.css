@@ -668,3 +668,15 @@ textarea:focus-visible {
   color: var(--warning-fg);
   background: #fff4db;
 }
+
+.preview-badge {
+  display: inline-block;
+  align-self: flex-start;
+  color: var(--warning-fg);
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-line);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}

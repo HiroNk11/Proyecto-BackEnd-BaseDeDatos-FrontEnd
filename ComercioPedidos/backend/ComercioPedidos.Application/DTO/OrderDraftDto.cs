@@ -5,7 +5,7 @@ namespace ComercioPedidos.Application.DTO;
 public sealed class CreateOrderDraftRequest
 {
     [Required(ErrorMessage = "Ingresá el texto del pedido.")]
-    [StringLength(4000, MinimumLength = 3, ErrorMessage = "El texto debe tener entre 3 y 4000 caracteres.")]
+    [StringLength(400, MinimumLength = 3, ErrorMessage = "El texto debe tener entre 3 y 400 caracteres.")]
     public string Texto { get; set; } = string.Empty;
     [Range(1, int.MaxValue)] public int ClienteId { get; set; }
 }

@@ -15,6 +15,8 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             FirmaPagoInvalidaException e => (401, e.Message),
             PasarelaPagoException e => (502, e.Message),
             ReporteInvalidoException e => (400, e.Message),
+            AssistantInputException e => (400, e.Message),
+            AssistantDisabledException e => (503, e.Message),
             NotFoundException e => (404, e.Message),
             ConflictoException e => (409, e.Message),
             DbUpdateConcurrencyException => (409, "El recurso cambió durante la operación. Actualizá los datos antes de reintentar."),
