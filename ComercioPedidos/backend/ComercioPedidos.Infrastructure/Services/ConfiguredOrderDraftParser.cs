@@ -8,7 +8,7 @@ public sealed class ConfiguredOrderDraftParser(OpenAiOrderDraftParser llm, Deter
 {
     public async Task<ParsedOrderDraft> ParseAsync(string texto, IReadOnlyList<DraftCatalogProduct> catalog, CancellationToken cancellationToken = default)
     {
-        if (options.Value.Provider == "Fallback" || string.IsNullOrWhiteSpace(options.Value.ApiKey) || catalog.Count == 0) return await fallback.ParseAsync(texto, catalog, cancellationToken);
+        if (!options.Value.EnableExternalProvider || options.Value.Provider == "Fallback" || string.IsNullOrWhiteSpace(options.Value.ApiKey) || catalog.Count == 0) return await fallback.ParseAsync(texto, catalog, cancellationToken);
         try { return await llm.ParseAsync(texto, catalog, cancellationToken); }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or InvalidDataException or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException)

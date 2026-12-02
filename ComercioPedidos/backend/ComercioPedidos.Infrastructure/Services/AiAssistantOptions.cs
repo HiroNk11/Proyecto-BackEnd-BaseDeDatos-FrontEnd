@@ -2,6 +2,7 @@ namespace ComercioPedidos.Infrastructure.Services;
 
 public sealed class AiAssistantOptions
 {
+    public bool EnableExternalProvider { get; set; }
     public string Mode { get; set; } = "Preview";
     public string Provider { get; set; } = "OpenAI";
     public string ApiKey { get; set; } = string.Empty;

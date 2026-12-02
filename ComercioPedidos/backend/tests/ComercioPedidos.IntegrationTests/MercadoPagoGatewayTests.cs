@@ -8,7 +8,7 @@ namespace ComercioPedidos.IntegrationTests;
 
 public sealed class MercadoPagoGatewayTests
 {
-    private static MercadoPagoOptions Config() => new() { AccessToken = "TEST-fixture-not-a-real-token", WebhookSecret = "fixture-not-real-secret", CollectorId = "123", UseSandbox = true, NotificationUrl = "https://api.example.com/api/webhooks/mercadopago", SuccessUrl = "https://shop.example.com/pedidos", FailureUrl = "https://shop.example.com/pedidos", PendingUrl = "https://shop.example.com/pedidos" };
+    private static MercadoPagoOptions Config() => new() { EnableExternalProvider = true, AccessToken = "TEST-fixture-not-a-real-token", WebhookSecret = "fixture-not-real-secret", CollectorId = "123", UseSandbox = true, NotificationUrl = "https://api.example.com/api/webhooks/mercadopago", SuccessUrl = "https://shop.example.com/pedidos", FailureUrl = "https://shop.example.com/pedidos", PendingUrl = "https://shop.example.com/pedidos" };
     [Fact]
     public async Task CheckoutPreferenceSendsOnlyActualItemsAndServerCorrelation()
     {

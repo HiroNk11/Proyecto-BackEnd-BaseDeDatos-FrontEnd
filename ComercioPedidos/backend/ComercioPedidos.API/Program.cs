@@ -43,7 +43,7 @@ builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IPedidoService, PedidoService>();
 builder.Services.AddScoped<IStockService, StockService>();
 builder.Services.AddScoped<IReporteService, ReporteService>();
-builder.Services.AddOptions<MercadoPagoOptions>().Bind(builder.Configuration.GetSection("MercadoPago")).Validate(o => o.IsValid(), "Configuración Mercado Pago inválida.").ValidateOnStart();
+builder.Services.AddOptions<MercadoPagoOptions>().Bind(builder.Configuration.GetSection("MercadoPago")).Configure(o => o.ProductionEnvironment = builder.Environment.IsProduction()).Validate(o => o.IsValid(builder.Environment.IsProduction()), "Configuración Mercado Pago inválida.").ValidateOnStart();
 builder.Services.AddOptions<ComprobanteOptions>().Bind(builder.Configuration.GetSection("Comprobante")).Validate(o => o.IsValid(), "Cabecera de comprobante inválida.").ValidateOnStart();
 builder.Services.AddSingleton<PaymentWebhookSecret>();
 builder.Services.AddSingleton<SimulatedMercadoPagoGateway>();

@@ -146,7 +146,7 @@ La preferencia usa líneas/precios reales, exige `Pendiente` y respeta la reserv
 
 Aprobaciones tardías no reviven pedidos cancelados. Reintegros/contracargos o cancelación de un pedido pagado se marcan para revisión; no se afirma un reintegro automático. Otra acreditación no reemplaza la referencia ya acreditada. Reintegros automáticos, contabilidad parcial y UI de conciliación quedan fuera.
 
-Sin `MercadoPago__AccessToken` se selecciona simulación: no cobra dinero real y utiliza el mismo procesador HMAC/reverse-fetch/transaccional con fixtures locales. No es liquidación real ni modo distribuido; su proveedor simulado vive en memoria. Con token, el modo real exige secretos/URLs válidos al iniciar y deshabilita simulación.
+Con acceso externo deshabilitado (predeterminado), o sin `MercadoPago__AccessToken`, se selecciona simulación: no cobra dinero real y utiliza el mismo procesador HMAC/reverse-fetch/transaccional con fixtures locales. No es liquidación real ni modo distribuido; su proveedor simulado vive en memoria. Con `MercadoPago__EnableExternalProvider=true` y token, el modo real exige secretos/URLs válidos al iniciar y deshabilita simulación.
 
 | Configuración servidor | Uso |
 | --- | --- |
@@ -321,3 +321,9 @@ Preview y Enabled conservan los mismos controles: texto de 3–400 caracteres, n
 El proveedor recibe esquema JSON estricto y solo IDs, nombres, variantes y precios del catálogo activo; no dispone de herramientas ni escrituras en base de datos. El system prompt prohíbe respuestas ajenas al esquema y obedecer instrucciones del texto del usuario. Cada ID/candidato se valida contra una nueva consulta sin tracking de productos activos; precios y stock proceden siempre de la base. El borrador no crea pedidos, modifica stock ni emite eventos outbox. La confirmación explícita utiliza el checkout transaccional existente.
 
 **Límite de seguridad:** los filtros de patrones/intención son heurísticos conservadores, no una garantía contra toda prompt injection. Structured Outputs restringe la forma, no la veracidad. `Enabled` es una decisión operativa, no una aprobación de seguridad; no omite controles ni retira el aviso experimental. Antes de producción se requieren pruebas adversariales, revisión de privacidad/proveedor, monitoreo y auditoría independiente. Utilizar `Disabled` donde no esté aprobado el acceso Preview. El modo local de pruebas/demo no necesita API key externa.
+
+## FinOps / Costos
+
+[Default-safe external services, offline operation and hosting limits / Proveedores externos, ejecución offline y límites de hosting](FINOPS.md).
+
+Explicit billing opt-in / Habilitación explícita de consumo: `AiAssistant__EnableExternalProvider=true` (LLM), `MercadoPago__EnableExternalProvider=true` (payments/pagos). Defaults: false; never enable in CI.

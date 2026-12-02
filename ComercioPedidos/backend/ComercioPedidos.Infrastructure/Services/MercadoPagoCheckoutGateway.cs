@@ -13,6 +13,7 @@ public sealed class MercadoPagoCheckoutGateway(HttpClient http, IOptions<Mercado
     public bool Simulated => false;
     private async Task<JsonDocument> Send(HttpMethod method, string route, object? body, CancellationToken ct)
     {
+        if (options.Value.Simulated || !options.Value.IsValid(options.Value.ProductionEnvironment)) throw new PasarelaPagoException();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(options.Value.TimeoutSeconds));
         try
         {

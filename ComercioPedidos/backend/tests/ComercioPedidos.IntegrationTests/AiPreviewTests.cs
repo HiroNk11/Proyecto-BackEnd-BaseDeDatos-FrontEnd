@@ -29,7 +29,7 @@ public sealed class AiPreviewTests
     }
     private static ApiFactory Factory(ProviderSpy spy, string mode = "Preview") => new(services =>
     {
-        services.PostConfigure<AiAssistantOptions>(o => { o.Mode = mode; o.Provider = "OpenAI"; o.ApiKey = "test-only-not-a-real-key"; });
+        services.PostConfigure<AiAssistantOptions>(o => { o.Mode = mode; o.Provider = "OpenAI"; o.ApiKey = "test-only-not-a-real-key"; o.EnableExternalProvider = true; });
         services.AddHttpClient<OpenAiOrderDraftParser>().ConfigurePrimaryHttpMessageHandler(() => spy);
     });
     private static async Task<int> Seed(HttpClient client)
