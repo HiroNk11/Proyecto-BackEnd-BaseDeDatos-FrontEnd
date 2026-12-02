@@ -24,7 +24,7 @@ public sealed class AiProviderTests
             var product = user.RootElement.GetProperty("catalogo")[0]; Assert.Equal(new[] { "id", "nombre", "variantes", "precio" }, product.EnumerateObject().Select(p => p.Name)); Assert.False(user.RootElement.TryGetProperty("clienteId", out _));
             return Success("{\"items\":[{\"textoOriginal\":\"2 remeras\",\"cantidad\":2,\"productoId\":7,\"candidatos\":[]}]}");
         });
-        using var http = new HttpClient(handler); var parser = new OpenAiOrderDraftParser(http, Options.Create(new AiAssistantOptions { ApiKey = "test-fixture-not-a-real-key" })); var draft = await parser.ParseAsync("2 remeras", Catalog); Assert.Equal("llm", draft.ParserUtilizado); Assert.Equal(7, Assert.Single(draft.Items).ProductoId);
+        using var http = new HttpClient(handler); var parser = new OpenAiOrderDraftParser(http, Options.Create(new AiAssistantOptions { EnableExternalProvider = true, ApiKey = "test-fixture-not-a-real-key" })); var draft = await parser.ParseAsync("2 remeras", Catalog); Assert.Equal("llm", draft.ParserUtilizado); Assert.Equal(7, Assert.Single(draft.Items).ProductoId);
     }
     [Theory]
     [InlineData("http")]
@@ -40,7 +40,7 @@ public sealed class AiProviderTests
             "refusal" => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{\"status\":\"completed\",\"output\":[{\"type\":\"message\",\"content\":[{\"type\":\"refusal\"}]}]}") },
             _ => Success("invalid json")
         }));
-        using var http = new HttpClient(handler); var options = Options.Create(new AiAssistantOptions { ApiKey = "test-fixture-not-a-real-key" }); var parser = new ConfiguredOrderDraftParser(new(http, options), new(), options); var draft = await parser.ParseAsync("2 remeras negras L", Catalog); Assert.Equal("fallback", draft.ParserUtilizado); Assert.Single(draft.Warnings); Assert.Equal(7, Assert.Single(draft.Items).ProductoId);
+        using var http = new HttpClient(handler); var options = Options.Create(new AiAssistantOptions { EnableExternalProvider = true, ApiKey = "test-fixture-not-a-real-key" }); var parser = new ConfiguredOrderDraftParser(new(http, options), new(), options); var draft = await parser.ParseAsync("2 remeras negras L", Catalog); Assert.Equal("fallback", draft.ParserUtilizado); Assert.Single(draft.Warnings); Assert.Equal(7, Assert.Single(draft.Items).ProductoId);
     }
     [Fact]
     public async Task EmptyKeyNeverCallsExternalProvider()

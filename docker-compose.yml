@@ -20,8 +20,11 @@ x-api-environment: &api-environment
   ReverseProxy__KnownProxies__0: ${PROXY_IP:-172.29.80.10}
   Logging__Console__FormatterName: json
   Logging__Console__FormatterOptions__IncludeScopes: 'true'
-  AiAssistant__ApiKey: ${OPENAI_API_KEY:-}
+  AiAssistant__EnableExternalProvider: 'false'
+  AiAssistant__ApiKey: ''
   Webhooks__Enabled: 'false'
+  MercadoPago__EnableExternalProvider: 'false'
+  MercadoPago__UseSandbox: 'true'
   MercadoPago__AccessToken: ''
 
 services:

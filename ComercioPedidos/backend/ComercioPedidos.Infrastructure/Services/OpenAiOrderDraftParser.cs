@@ -12,6 +12,7 @@ public sealed class OpenAiOrderDraftParser(HttpClient http, IOptions<AiAssistant
     public async Task<ParsedOrderDraft> ParseAsync(string texto, IReadOnlyList<DraftCatalogProduct> catalog, CancellationToken cancellationToken = default)
     {
         var config = options.Value;
+        if (!config.EnableExternalProvider || string.IsNullOrWhiteSpace(config.ApiKey)) throw new InvalidOperationException("External LLM access requires explicit opt-in.");
         var ids = catalog.Select(p => (object)p.Id).ToArray();
         var nullableIds = ids.Concat(new object?[] { null }).ToArray();
         var schema = new

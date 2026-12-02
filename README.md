@@ -113,7 +113,7 @@ Example response for a catalog with three available T-shirts and one available h
 
 ### Configurable parser, deterministic business validation
 
-- **No key required:** `DeterministicOrderDraftParser` automatically handles development/demo/CI when `AiAssistant:ApiKey` is empty. It normalizes Spanish accents, plurals, quantities, sizes and colors and uses conservative one-edit fuzzy matching. It is a bounded catalog matcher, not a general language model; ambiguous requests require user selection.
+- **No key required:** `DeterministicOrderDraftParser` automatically handles development/demo/CI when external access is disabled (default) or `AiAssistant:ApiKey` is empty. It normalizes Spanish accents, plurals, quantities, sizes and colors and uses conservative one-edit fuzzy matching. It is a bounded catalog matcher, not a general language model; ambiguous requests require user selection.
 - **Optional OpenAI provider:** `OpenAiOrderDraftParser` uses the Responses API with strict JSON Schema Structured Outputs and `store: false`. Only active catalog IDs, names, extracted size/color labels and prices accompany the user text. It has no tools, database access or order-writing capability. Product variants are labels extracted from the existing product name/description; no separate SKU/variant tables were introduced.
 - **Always deterministic:** the application refreshes active products after parsing, rejects invented/inactive IDs, calculates actual prices and totals and checks stock. Provider refusals, invalid/incomplete output, timeouts and HTTP errors fall back locally with a visible warning. Caller cancellation is preserved.
 - **Privacy:** do not paste personal, payment or sensitive information into messages. With an external provider configured, the text and minimal catalog leave the server. Keys remain server-side; no client environment variable contains an AI secret. HTTP redirects are disabled for provider and webhook clients.
@@ -271,11 +271,11 @@ Rejected/cancelled/pending provider payments are recorded without confirming the
 
 ### Real and simulated gateways
 
-An empty `MercadoPago:AccessToken` automatically selects **SimulatedMercadoPagoGateway**. It returns an application-local test-checkout URL; clients show an explicit demo message rather than opening a real payment page. The authorized simulation action creates a local provider payment, signs a notification on the server and runs the **same HMAC, reverse-fetch and transactional processor**. It never exposes signing secrets to Web/Mobile. Receipts and badges identify simulation as not representing real money.
+Disabled external access (default), or an empty `MercadoPago:AccessToken`, selects **SimulatedMercadoPagoGateway**. It returns an application-local test-checkout URL; clients show an explicit demo message rather than opening a real payment page. The authorized simulation action creates a local provider payment, signs a notification on the server and runs the **same HMAC, reverse-fetch and transactional processor**. It never exposes signing secrets to Web/Mobile. Receipts and badges identify simulation as not representing real money.
 
 The demo provider keeps its reverse-fetch fixtures in process memory. Payment/audit records remain in SQL Server, but simulation is intended for a single-instance local/demo environment, not real settlement. If no demo webhook secret is configured, a random process-lifetime secret is generated server-side; it changes on restart. Use a separate demo database for public showcase data.
 
-A nonempty access token selects **MercadoPagoCheckoutGateway**. Real mode fails startup unless its webhook secret, collector ID and HTTPS notification/return URLs are configured. Simulation returns 404 in real mode. No real charge, refund or external Mercado Pago API call is needed for automated tests.
+Explicit `MercadoPago:EnableExternalProvider=true` plus a nonempty access token selects **MercadoPagoCheckoutGateway**. Real mode fails startup unless its webhook secret, collector ID and HTTPS notification/return URLs are configured. Simulation returns 404 in real mode. No real charge, refund or external Mercado Pago API call is needed for automated tests.
 
 | Server setting / environment variable | Behavior |
 | --- | --- |
@@ -620,3 +620,9 @@ GitHub Actions validates backend builds/tests with SQLite and Windows LocalDB, p
 | Replenishment alerts | `GET /api/productos/stock-bajo` | `Admin`, `Operador` |
 
 API state values remain `Pendiente`, `Confirmado`, `EnPreparacion`, `Enviado`, `Entregado` and `Cancelado`. Inventory adjustments accept `tipoMovimiento` (`Ingreso` or `AjusteManual`), a signed nonzero `cantidad`, a mandatory `motivo` and an optional product `version`. History preserves legacy names while adding `tipoMovimiento`, `usuarioId`, `fechaUtc` and `stockNuevo`. See [Stage 3 contracts and migration notes](ETAPA3.md) for details.
+
+## FinOps / Costos
+
+[Default-safe external services, offline operation and hosting limits / Proveedores externos, ejecución offline y límites de hosting](FINOPS.md).
+
+Explicit billing opt-in / Habilitación explícita de consumo: `AiAssistant__EnableExternalProvider=true` (LLM), `MercadoPago__EnableExternalProvider=true` (payments/pagos). Defaults: false; never enable in CI.
