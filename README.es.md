@@ -165,6 +165,58 @@ PDFsharp Core 6.2.3 (MIT) y Noto Sans embebida generan PDF multiplataforma con e
 
 ## Arquitectura y operación
 
+[Decisiones de arquitectura y carreras SQL reproducibles](docs/adr/README.md). La API usa tokens GUID de concurrencia, no columnas SQL rowversion. El showcase estático no se conecta a API/SQL ni a proveedores pagos.
+
+```mermaid
+flowchart LR
+    Web["Web React / TypeScript"] --> API[".NET API: JWT / RBAC / ProblemDetails"]
+    Mobile["Mobile Expo / TypeScript"] --> API
+    API --> Rules["Application rules + Infrastructure services"]
+    Rules --> SQL[("SQL Server: orders, stock, audits, idempotency")]
+    API --> Draft["AI Preview: scope guard + read-only drafts"]
+    Draft --> Fallback["Deterministic local parser: default"]
+    Draft -. "explicit external-provider opt-in" .-> LLM["Optional schema-constrained LLM"]
+    Draft --> SQL
+    Rules --> Payment["Checkout Pro gateway: simulated by default"]
+    Payment -. "explicit external-provider opt-in" .-> MP["Mercado Pago sandbox / production"]
+    SQL --> Outbox["Transactional outbox + leased dispatcher"]
+    Outbox -. "disabled by default; optional HMAC; at-least-once" .-> N8N["n8n receiver: deduplicate EventId"]
+    API --> PDF["Non-fiscal PDF receipt"]
+```
+
+```mermaid
+sequenceDiagram
+    actor Client
+    participant API as .NET API
+    participant DB as SQL Server
+    participant Gateway as Simulated gateway or opt-in Checkout Pro
+    participant Worker as Outbox worker
+    Client->>API: POST order + Idempotency-Key
+    API->>DB: Claim user/key + hash, reserve stock atomically
+    DB-->>API: Original order ID (replay) or committed new ID
+    API-->>Client: 201 order ID, changed payload with same key = 409
+    Client->>API: POST order payment preference
+    API->>DB: Claim unique per-order payment and correlation
+    API->>Gateway: Create preference with persisted correlation metadata
+    Gateway-->>API: Preference ID and checkout URL
+    API-->>Client: Checkout URL or local simulation
+    Gateway->>API: Callback: data.id, request ID, HMAC-SHA256
+    Note over API,Gateway: Local simulation uses the same verification service, no external request
+    API->>API: Verify signature before reverse-fetch
+    API->>Gateway: Reverse-fetch trusted payment data
+    Gateway-->>API: ID, status, amount, currency, references, mode
+    API->>DB: Unique notification claim + payment/state/audit/outbox transaction
+    Note over API,DB: Duplicate payment/status: 200, no repeated business effects
+    API-->>Gateway: 200 acknowledged
+    Client->>API: GET non-fiscal PDF receipt (authorized owner/operator)
+    API->>DB: Read persisted order and payment
+    API-->>Client: application/pdf
+    opt Outbox explicitly enabled
+        Worker->>DB: Claim event with lease
+        Worker-->>Worker: Deliver with optional HMAC, retry on failure
+    end
+```
+
 `ComercioPedidos/backend/` contiene `Application` (entidades, reglas, DTOs y contratos), `Infrastructure` (EF/SQL y servicios), `API` (composición, seguridad y endpoints) y pruebas. No se inventa un proyecto Domain separado. Web está en `ComercioPedidos/frontend/`; Mobile, en `comercio-pedidos-mobile/`.
 
 ### Stack completo con Docker Compose
@@ -263,7 +315,7 @@ dotnet test ComercioPedidos/backend/ComercioPedidos.slnx --no-build
 Remove-Item Env:COMERCIO_TEST_SQL_SERVER
 ```
 
-**189 casos .NET: 56 unitarios y 133 de integración** con SQL Server. La vía SQLite aprueba 184 y omite cinco específicos de SQL. Las factorías crean/eliminan bases temporales propias. Conteos de secciones históricas de etapas del README inglés describen cada hito, no el total actual.
+**212 casos .NET: 57 unitarios y 155 de integración aprobados sobre SQL Server/LocalDB real** (209 existentes + 3 carreras sincronizadas de cinco peticiones). La ejecución SQLite omite explícitamente los ocho facts exclusivos de SQL Server; no demuestra concurrencia de SQL Server. Ver [ADRs y reproducción](docs/adr/README.md).
 
 En cada cliente: `npm run typecheck`, `npm run lint`, `npm run build`. En Web, `npm test` ejecuta **25 pruebas compartidas** del núcleo de ambos clientes. Expo exporta Android/iOS/Web, no APK/IPA firmadas ni certificación de dispositivo.
 
