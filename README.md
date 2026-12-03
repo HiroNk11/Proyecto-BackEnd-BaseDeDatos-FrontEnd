@@ -304,17 +304,58 @@ Stage 6 verification: **177 xUnit cases passed on SQL Server LocalDB** (56 unit 
 
 ## Architecture & Tech Stack
 
+Architecture decisions and SQL race reproduction: [ADR index](docs/adr/README.md). The API uses application-managed GUID concurrency tokens, not native SQL rowversion. The static showcase has no API/SQL or paid-provider connections.
+
 ```mermaid
 flowchart LR
-    Web[Web · React / TypeScript] --> API[API · ASP.NET Core]
-    Mobile[Mobile · Expo / React Native] --> API
-    API --> App[Application · Domain rules, DTOs, contracts]
-    Infra[Infrastructure · EF Core services] -. implements .-> App
-    API -. dependency injection .-> Infra
-    Infra --> SQL[(SQL Server)]
-    Tests[xUnit · Unit / Integration] -. verifies .-> App
-    Tests -. verifies .-> API
+    Web["Web React / TypeScript"] --> API[".NET API: JWT / RBAC / ProblemDetails"]
+    Mobile["Mobile Expo / TypeScript"] --> API
+    API --> Rules["Application rules + Infrastructure services"]
+    Rules --> SQL[("SQL Server: orders, stock, audits, idempotency")]
+    API --> Draft["AI Preview: scope guard + read-only drafts"]
+    Draft --> Fallback["Deterministic local parser: default"]
+    Draft -. "explicit external-provider opt-in" .-> LLM["Optional schema-constrained LLM"]
+    Draft --> SQL
+    Rules --> Payment["Checkout Pro gateway: simulated by default"]
+    Payment -. "explicit external-provider opt-in" .-> MP["Mercado Pago sandbox / production"]
+    SQL --> Outbox["Transactional outbox + leased dispatcher"]
+    Outbox -. "disabled by default; optional HMAC; at-least-once" .-> N8N["n8n receiver: deduplicate EventId"]
+    API --> PDF["Non-fiscal PDF receipt"]
 ```
+
+```mermaid
+sequenceDiagram
+    actor Client
+    participant API as .NET API
+    participant DB as SQL Server
+    participant Gateway as Simulated gateway or opt-in Checkout Pro
+    participant Worker as Outbox worker
+    Client->>API: POST order + Idempotency-Key
+    API->>DB: Claim user/key + hash, reserve stock atomically
+    DB-->>API: Original order ID (replay) or committed new ID
+    API-->>Client: 201 order ID, changed payload with same key = 409
+    Client->>API: POST order payment preference
+    API->>DB: Claim unique per-order payment and correlation
+    API->>Gateway: Create preference with persisted correlation metadata
+    Gateway-->>API: Preference ID and checkout URL
+    API-->>Client: Checkout URL or local simulation
+    Gateway->>API: Callback: data.id, request ID, HMAC-SHA256
+    Note over API,Gateway: Local simulation uses the same verification service, no external request
+    API->>API: Verify signature before reverse-fetch
+    API->>Gateway: Reverse-fetch trusted payment data
+    Gateway-->>API: ID, status, amount, currency, references, mode
+    API->>DB: Unique notification claim + payment/state/audit/outbox transaction
+    Note over API,DB: Duplicate payment/status: 200, no repeated business effects
+    API-->>Gateway: 200 acknowledged
+    Client->>API: GET non-fiscal PDF receipt (authorized owner/operator)
+    API->>DB: Read persisted order and payment
+    API-->>Client: application/pdf
+    opt Outbox explicitly enabled
+        Worker->>DB: Claim event with lease
+        Worker-->>Worker: Deliver with optional HMAC, retry on failure
+    end
+```
+
 
 | Area | Implementation |
 | --- | --- |
@@ -603,7 +644,7 @@ dotnet test ComercioPedidos/backend/ComercioPedidos.slnx --no-build
 Remove-Item Env:COMERCIO_TEST_SQL_SERVER
 ```
 
-There are **189 .NET test cases**: 56 unit and 133 integration cases on SQL Server. The SQLite lane passes 184 and skips five SQL Server-specific cases. Test factories create uniquely named temporary databases and remove them afterward. Earlier stage-specific verification sections retain their historical milestone counts.
+There are **212 .NET test cases**: 57 unit and 155 integration cases passed on real SQL Server/LocalDB (209 existing + 3 synchronized five-request races). The SQLite lane explicitly skips the eight SQL Server-only facts; it does not establish SQL Server concurrency guarantees. Test factories create uniquely named temporary databases and remove them afterward. Earlier stage-specific verification sections retain their historical milestone counts.
 
 In **each client directory**:
 
