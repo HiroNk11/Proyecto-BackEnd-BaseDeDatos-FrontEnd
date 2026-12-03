@@ -78,9 +78,6 @@ export default function Reportes() {
     <div className="reports-page">
       <div className="page-header">
         <div>
-          <p className="section-eyebrow">
-            ANALÍTICA OPERATIVA · ADMIN / OPERADOR
-          </p>
           <h1>Reportes</h1>
           <p>Ventas, pedidos y trazabilidad de inventario en un mismo lugar.</p>
         </div>
@@ -173,10 +170,13 @@ export default function Reportes() {
             Aplicar filtros
           </button>
         </fieldset>
-        <p className="reports-note">
-          Fechas UTC, extremos incluidos · máximo 366 días. Las exportaciones
-          usan el período aplicado al tablero.
-        </p>
+        <details className="report-criteria">
+          <summary>Criterios de cálculo</summary>
+          <p className="reports-note">
+            Fechas UTC, extremos incluidos · máximo 366 días. Las exportaciones
+            usan el período aplicado al tablero.
+          </p>
+        </details>
       </form>
       {products.error && (
         <ResourceState error={products.error} onRetry={products.refresh} />
@@ -237,13 +237,16 @@ export default function Reportes() {
               </article>
             ))}
           </section>
-          <p className="reports-note">
-            Importes operativos, sin emisión fiscal. Se cuentan únicamente
-            Confirmado y Entregado; se excluyen Pendiente, En preparación,
-            Enviado y Cancelado. Al filtrar un producto, los importes incluyen
-            solo sus líneas y el ticket se calcula por pedido coincidente. Stock
-            bajo no depende de fecha ni estado.
-          </p>
+          <details className="report-criteria">
+            <summary>Cómo se calcula la rotación</summary>
+            <p className="reports-note">
+              Importes operativos, sin emisión fiscal. Se cuentan únicamente
+              Confirmado y Entregado; se excluyen Pendiente, En preparación,
+              Enviado y Cancelado. Al filtrar un producto, los importes incluyen
+              solo sus líneas y el ticket se calcula por pedido coincidente.
+              Stock bajo no depende de fecha ni estado.
+            </p>
+          </details>
           {!data.cantidadPedidos && (
             <ResourceState empty="No hay pedidos para este período" />
           )}
@@ -283,12 +286,15 @@ export default function Reportes() {
                   ))}
                 </ol>
               )}
-              <p className="reports-note">
-                Rotación = unidades vendidas / stock medio de apertura y cierre,
-                reconstruido del historial. Es un indicador de unidades
-                disponibles; no es rotación contable por costo. Sin historial o
-                con stock medio cero se muestra —.
-              </p>
+              <details className="report-criteria">
+                <summary>Lectura de importes por estado</summary>
+                <p className="reports-note">
+                  Rotación = unidades vendidas / stock medio de apertura y
+                  cierre, reconstruido del historial. Es un indicador de
+                  unidades disponibles; no es rotación contable por costo. Sin
+                  historial o con stock medio cero se muestra —.
+                </p>
+              </details>
             </section>
             <section className="report-panel">
               <h2>Pedidos por estado</h2>
@@ -314,10 +320,13 @@ export default function Reportes() {
                   </tbody>
                 </table>
               </div>
-              <p className="reports-note">
-                El importe por estado muestra líneas de pedidos; no todos esos
-                estados cuentan como facturación.
-              </p>
+              <details className="report-criteria">
+                <summary>Alcance de la exportación</summary>
+                <p className="reports-note">
+                  El importe por estado muestra líneas de pedidos; no todos esos
+                  estados cuentan como facturación.
+                </p>
+              </details>
             </section>
           </div>
           <section className="report-panel" aria-label="Exportar reportes">
@@ -350,11 +359,14 @@ export default function Reportes() {
                 </div>
               ))}
             </div>
-            <p className="reports-note">
-              Con filtro de estado, los movimientos incluyen solo aquellos
-              asociados a pedidos en ese estado actual. Sin él también se
-              incluyen ingresos y ajustes manuales.
-            </p>
+            <details className="report-criteria">
+              <summary>Alcance de la exportación</summary>
+              <p className="reports-note">
+                Con filtro de estado, los movimientos incluyen solo aquellos
+                asociados a pedidos en ese estado actual. Sin él también se
+                incluyen ingresos y ajustes manuales.
+              </p>
+            </details>
           </section>
         </>
       )}

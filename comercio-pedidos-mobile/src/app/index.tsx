@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   },
   tarjeta: {
     backgroundColor: ui.surface,
-    borderRadius: 14,
+    borderRadius: ui.radius,
     padding: 18,
     gap: 12,
     borderWidth: 1,
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 8,
+    borderRadius: ui.radius,
     overflow: "hidden",
   },
   disponible: {
@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 10,
     backgroundColor: ui.dangerBg,
-    borderRadius: 10,
+    borderRadius: ui.radius,
   },
   errorTexto: {
     color: ui.dangerFg,
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     backgroundColor: ui.accent,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 8,
+    borderRadius: ui.radius,
   },
   botonTexto: {
     color: ui.onAccent,

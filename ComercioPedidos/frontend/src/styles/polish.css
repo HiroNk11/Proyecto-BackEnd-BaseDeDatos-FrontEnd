@@ -51,7 +51,7 @@ button {
   width: 238px;
   flex-shrink: 0;
   background: var(--sidebar);
-  padding: 32px 16px;
+  padding: 24px 16px;
   border-right: 1px solid #2d3a51;
 }
 .sidebar-logo {
@@ -76,7 +76,7 @@ button {
   font-size: 14px;
   font-weight: 500;
   color: var(--sidebar-text);
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid transparent;
 }
 .sidebar .nav-link:hover {
@@ -84,14 +84,14 @@ button {
   color: #fff;
 }
 .sidebar .nav-link.active {
-  background: #3730a3;
-  border-color: #615ce0;
+  background: var(--accent);
+  border-color: var(--accent);
   color: #fff;
-  box-shadow: inset 3px 0 #b6bcff;
+  box-shadow: none;
 }
 .header {
-  height: 88px;
-  padding: 18px 36px;
+  height: 76px;
+  padding: 14px 28px;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
   gap: 20px;
@@ -118,7 +118,7 @@ button {
 .user-avatar {
   width: 38px;
   height: 38px;
-  border-radius: 11px;
+  border-radius: 6px;
   background: var(--accent-soft);
   border: 1px solid var(--line);
   color: var(--accent-fg);
@@ -141,7 +141,7 @@ button {
   gap: 8px;
   min-height: 44px;
   border: 1px solid var(--control-line);
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 8px 12px;
   color: var(--text);
   background: var(--surface);
@@ -154,14 +154,14 @@ button {
 }
 .main-content {
   max-width: 1600px;
-  padding: 34px 36px 48px;
+  padding: 24px 28px 36px;
 }
 .page-header {
   gap: 24px;
-  margin-bottom: 26px;
+  margin-bottom: 20px;
 }
 .page-header h1 {
-  font-size: 30px;
+  font-size: 27px;
   font-weight: 700;
   letter-spacing: -0.04em;
   color: var(--text);
@@ -179,7 +179,7 @@ button {
 .btn {
   min-height: 44px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 10px 16px;
   font-weight: 600;
   font-size: 13px;
@@ -225,7 +225,7 @@ button {
   background: var(--surface);
   border-color: var(--line);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  box-shadow: none;
 }
 .filters-panel {
   padding: 20px;
@@ -244,8 +244,8 @@ button {
 .data-table td {
   color: var(--text);
   border-bottom-color: var(--line);
-  padding: 18px;
-  font-size: 13px;
+  padding: 12px 16px;
+  font-size: 14px;
 }
 .table tbody tr:hover,
 .data-table tbody tr:hover {
@@ -326,7 +326,7 @@ button {
   background: var(--danger-bg);
   color: var(--danger-fg);
   border-color: var(--danger-fg);
-  border-radius: 10px;
+  border-radius: 6px;
 }
 .field-error {
   color: var(--danger-fg);
@@ -340,8 +340,8 @@ button {
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: var(--dialog-shadow);
+  border-radius: 6px;
+  box-shadow: none;
   padding: 28px;
   width: min(1040px, calc(100vw - 48px));
   max-height: 90vh;
@@ -376,7 +376,7 @@ button {
   padding: 16px;
   background: var(--surface-muted);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 6px;
   gap: 14px;
 }
 .cart-product-meta {
@@ -397,8 +397,8 @@ button {
 .checkout-summary {
   background: var(--surface);
   border: 1px solid var(--line);
-  box-shadow: var(--shadow);
-  border-radius: 10px;
+  box-shadow: none;
+  border-radius: 6px;
   color: var(--text);
 }
 .checkout-summary small {
@@ -473,7 +473,7 @@ button {
 .draft-line {
   padding: 18px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--surface-muted);
   margin-bottom: 12px;
   gap: 15px;
@@ -508,7 +508,7 @@ button {
   padding: 18px;
   background: var(--surface-muted);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 6px;
 }
 .order-stepper {
   display: flex;
@@ -549,12 +549,12 @@ button {
   color: var(--danger-fg);
   background: var(--danger-bg);
   padding: 12px;
-  border-radius: 8px;
+  border-radius: 6px;
 }
 .payment-panel {
   background: var(--surface-muted);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 6px;
   padding: 20px;
   margin-block: 22px;
 }
@@ -604,13 +604,13 @@ button {
   padding: 20px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 6px;
 }
 .report-kpi {
   position: relative;
   padding: 22px 20px;
-  box-shadow: var(--shadow);
-  border-top: 3px solid var(--accent);
+  box-shadow: none;
+  border-top: 1px solid var(--line);
 }
 .report-kpi h2 {
   font-size: 12px;
@@ -634,12 +634,12 @@ button {
 .report-track {
   height: 9px;
   background: var(--surface-muted);
-  border-radius: 10px;
+  border-radius: 6px;
   margin-block: 10px;
 }
 .report-track span {
   background: var(--accent);
-  border-radius: 10px;
+  border-radius: 6px;
 }
 .report-bars strong {
   font-variant-numeric: tabular-nums;
@@ -650,12 +650,12 @@ button {
 .report-downloads > div {
   padding: 16px;
   background: var(--surface-muted);
-  border-radius: 9px;
+  border-radius: 6px;
 }
 .resource-state {
   background: var(--surface);
   border: 1px dashed var(--control-line);
-  border-radius: 12px;
+  border-radius: 6px;
   padding: 36px 24px;
   color: var(--muted);
   line-height: 1.75;
@@ -829,7 +829,7 @@ button {
     width: calc(100vw - 24px);
     max-height: 94vh;
     padding: 20px;
-    border-radius: 12px;
+    border-radius: 6px;
   }
   .dialog-top h2 {
     font-size: 20px;

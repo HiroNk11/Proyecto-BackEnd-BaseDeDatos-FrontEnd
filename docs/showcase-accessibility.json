@@ -1,0 +1,86 @@
+{
+  "sourceRevision": "90253e4",
+  "scenario": "Explicit static browser showcase; fictional session data",
+  "viewport": {
+    "width": 1440,
+    "height": 1080,
+    "deviceScaleFactor": 1
+  },
+  "responsiveCoverage": "light/dark plus mobile; see tests/showcase-browser.cjs",
+  "audits": [
+    {
+      "label": "catalog-light",
+      "violations": []
+    },
+    {
+      "label": "inventory-light",
+      "violations": []
+    },
+    {
+      "label": "checkout-light",
+      "violations": []
+    },
+    {
+      "label": "orders-light",
+      "violations": []
+    },
+    {
+      "label": "timeline-light",
+      "violations": []
+    },
+    {
+      "label": "payments-light",
+      "violations": []
+    },
+    {
+      "label": "copilot-light",
+      "violations": []
+    },
+    {
+      "label": "reports-light",
+      "violations": []
+    },
+    {
+      "label": "reports-dark",
+      "violations": []
+    },
+    {
+      "label": "catalog-dark",
+      "violations": []
+    },
+    {
+      "label": "inventory-dark",
+      "violations": []
+    },
+    {
+      "label": "orders-dark",
+      "violations": []
+    },
+    {
+      "label": "checkout-dark",
+      "violations": []
+    },
+    {
+      "label": "timeline-dark",
+      "violations": []
+    },
+    {
+      "label": "payments-dark",
+      "violations": []
+    },
+    {
+      "label": "copilot-dark",
+      "violations": []
+    },
+    {
+      "label": "responsive-light",
+      "violations": []
+    },
+    {
+      "label": "responsive-dark",
+      "violations": []
+    }
+  ],
+  "consoleErrors": [],
+  "apiRequests": []
+}

@@ -159,7 +159,6 @@ export default function Pedidos() {
     <div className="orders-page">
       <div className="page-header">
         <div>
-          <p className="section-eyebrow">OPERACIÓN COMERCIAL</p>
           <h1>Pedidos</h1>
           <p>Revisá cada operación y mantené su estado al día.</p>
         </div>

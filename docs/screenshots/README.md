@@ -1,27 +1,29 @@
-# Screenshot provenance
+# Official screenshots / Capturas oficiales
 
-These images document the UI refresh on top of Stages 1�6, captured against the repository API and an isolated SQL Server LocalDB database.
+Regenerated on 2026-12-02 at **1440×1080**, device scale factor **1**. These images show the explicit browser-only showcase with fictional, in-memory session data, using the same React UI as the API client. They are not captures of production customers or proof of a deployed backend.
 
-| File | Scenario |
+Regeneradas el 2026-12-02 a **1440×1080**, escala **1**, desde el showcase del navegador con datos ficticios en memoria. No contienen tokens ni clientes reales; no prueban la ejecución de un backend desplegado.
+
+| File | View |
 | --- | --- |
-| `01-catalog-and-order-flow.png` | Draft order with two catalog items, current availability, quantities and estimated total |
-| `02-orders-management-filters.png` | Orders across all six states with date/customer/state filters |
-| `03-order-status-timeline.png` | Order detail with Pending → Confirmed → In preparation audit entries |
-| `04-inventory-stock-movements.png` | Product below its minimum threshold, a restocking draft and preceding audited adjustments |
-| `05-catalog-stock-availability.png` | Apparel catalog with available, low-stock and out-of-stock items |
-| `05-ai-order-drafting.png` | Real fallback parser with resolved items and an insufficient-stock warning |
-| `06-operational-reports.png` | Nonzero KPIs, CSV/XLSX exports and comparative product/state panels |
-| `07-payments-and-receipts.png` | Simulated payment preference, payment status and authenticated PDF download action |
-| `08-dark-operational-reports.png` | Reports in the optional persisted dark theme |
-| `09-dark-ai-copilot.png` | Reviewable draft and stock warnings in the dark theme |
+| `01-catalog-and-order-flow.png` | catalog and order flow |
+| `02-orders-management-filters.png` | orders management filters |
+| `03-order-status-timeline.png` | order status timeline |
+| `04-inventory-stock-movements.png` | inventory stock movements |
+| `05-ai-order-drafting.png` | ai order drafting |
+| `05-catalog-stock-availability.png` | catalog stock availability |
+| `06-operational-reports.png` | operational reports |
+| `07-payments-and-receipts.png` | payments and receipts |
+| `08-dark-operational-reports.png` | dark operational reports |
+| `09-dark-ai-copilot.png` | dark ai copilot |
+| `10-approved-payment-and-receipt.png` | approved simulation and PDF receipt |
 
-- Capture date: December 1, 2026.
-- Headless Google Chrome driven by Playwright; viewport **1440 × 1080**, device scale factor **1**, PNG viewport captures without resizing or compositing.
-- Spanish application UI, `es-AR` locale, UTC browser timezone, light theme, plus two optional dark-theme examples.
-- Real ASP.NET Core API and SQL Server LocalDB with all six migrations applied; no intercepted/mocked HTTP responses or hidden error banners.
-- Authentication: an expiring local `dotnet user-jwts` Admin token, entered through the development control. No token, signing key or account credential is included in these files.
-- Isolated fictional dataset: seven apparel products, four customers, six orders, stock reservations/releases, receipts and manual adjustments. Size/color values are product labels, not independently modeled variants. `example.invalid` customer emails are synthetic.
-- The order composer and replenishment form are unsubmitted drafts. Audit entries were created through authenticated API operations.
-- The temporary application processes were stopped after capture. The temporary database and token output were removed.
+Reproduce from the repository root after building and serving the showcase on 4188:
 
-The previous hosted-demo images (`dashboard.png`, `flujo-principal.png`, `movimientos-stock.png`) were replaced and removed after checking repository references. The public hosted demo remains a separate showcase and may differ from this local implementation.
+```powershell
+$env:UI_CAPTURE='1'
+node tests/showcase-flow.cjs
+node tests/showcase-browser.cjs
+```
+
+The script audits light/dark and responsive views with axe and asserts zero API requests or console errors. See `docs/SHOWCASE.md`.

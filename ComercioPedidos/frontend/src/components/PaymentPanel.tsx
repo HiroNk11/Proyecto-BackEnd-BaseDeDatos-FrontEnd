@@ -68,7 +68,9 @@ export default function PaymentPanel({
         setData(await obtenerPago(id));
         await onUpdated();
         setNotice(
-          "Acreditación simulada verificada por firma y consulta al proveedor local.",
+          import.meta.env.VITE_SHOWCASE === "true"
+            ? "Acreditación simulada en el navegador. No se realizó un cobro ni una verificación con Mercado Pago."
+            : "Acreditación simulada verificada por firma y consulta al proveedor local.",
         );
       } else {
         const blob = await descargarComprobante(id);
