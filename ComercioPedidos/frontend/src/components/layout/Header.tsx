@@ -17,7 +17,10 @@ function Header() {
     let active = true;
     void getAccessToken()
       .then((token) => {
-        let label = "Sin sesión";
+        let label =
+          import.meta.env.VITE_SHOWCASE === "true"
+            ? "Operador · Demo"
+            : "Sin sesión";
         if (token) {
           label = "Rol no informado";
           try {
@@ -52,7 +55,6 @@ function Header() {
     <header className="header">
       <div>
         <h1>Panel de gestión</h1>
-        <p>Administración de clientes, productos y pedidos</p>
       </div>
       <div className="header-user">
         <button

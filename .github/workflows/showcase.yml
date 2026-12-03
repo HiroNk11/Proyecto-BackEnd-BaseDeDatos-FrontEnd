@@ -1,0 +1,72 @@
+name: Deploy browser showcase
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ComercioPedidos/frontend/**"
+      - ".github/workflows/showcase.yml"
+      - "tests/showcase*"
+  pull_request:
+    paths:
+      [
+        "ComercioPedidos/frontend/**",
+        "tests/showcase*",
+        ".github/workflows/showcase.yml",
+      ]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: commerce-showcase-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: ComercioPedidos/frontend/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: ComercioPedidos/frontend
+      - run: npm run lint && npm run typecheck && npm test && npm run test:showcase
+        working-directory: ComercioPedidos/frontend
+      - run: npm run build:showcase
+        working-directory: ComercioPedidos/frontend
+        env:
+          VITE_BASE_PATH: /Proyecto-BackEnd-BaseDeDatos-FrontEnd/
+      - run: npx playwright install --with-deps chromium
+        working-directory: ComercioPedidos/frontend
+      - name: Verify interactive browser showcase
+        shell: bash
+        run: |
+          mkdir -p .showcase-root/Proyecto-BackEnd-BaseDeDatos-FrontEnd
+          cp -R ComercioPedidos/frontend/dist/. .showcase-root/Proyecto-BackEnd-BaseDeDatos-FrontEnd/
+          python3 -m http.server 4188 --bind 127.0.0.1 --directory .showcase-root &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:4188/Proyecto-BackEnd-BaseDeDatos-FrontEnd/ >/dev/null && break || sleep 1; done
+          UI_WEB_URL=http://127.0.0.1:4188/Proyecto-BackEnd-BaseDeDatos-FrontEnd/ node tests/showcase-flow.cjs
+      - if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ComercioPedidos/frontend/dist
+          retention-days: 1
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

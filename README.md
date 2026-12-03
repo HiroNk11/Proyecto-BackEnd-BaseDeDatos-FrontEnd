@@ -420,61 +420,73 @@ CI's `tests/compose-smoke.py` verifies real SQL migrations, repeatable seed, non
 
 ## Screenshots Gallery
 
-Captured against the real API using an isolated SQL Server LocalDB database with fictional apparel, customers and orders. All images are **1440 × 1080, device scale factor 1**, with the existing Spanish UI and a UTC browser timezone. Sizes and colors are product labels in this dataset, not a separate variant model.
+1440×1080, scale 1, fictional data in the explicit browser-only showcase. These captures do not execute SQL or real payment verification. [Provenance and reproduction](docs/screenshots/README.md).
 
-### Catalog-backed order entry
+### Catalog and checkout
 
-Select catalog items using current stock, choose quantities and review the estimated total. Final prices and availability are validated by the API.
+Stock-aware quantities and a reviewable order total. Creation reserves session stock atomically.
 
-![Order composer with catalog stock, quantities and an estimated total](docs/screenshots/01-catalog-and-order-flow.png)
+![Catalog and checkout](docs/screenshots/01-catalog-and-order-flow.png)
 
-### Order management and filters
+### Order management
 
-Date, customer and state filters alongside badges for Pending, Confirmed, In preparation, Shipped, Cancelled and Delivered orders.
+Customer, date and status filters with discrete semantic badges.
 
-![Order management with date filters and semantic lifecycle badges](docs/screenshots/02-orders-management-filters.png)
+![Order management](docs/screenshots/02-orders-management-filters.png)
 
-### Audited order timeline
+### Order timeline
 
-Order lines and totals alongside recorded transitions, timestamps and the responsible development identity.
+State transitions and the fictional responsible operator, mirrored from the transactional API workflow.
 
-![Order detail with audited state transitions, timestamps and actor](docs/screenshots/03-order-status-timeline.png)
+![Order timeline](docs/screenshots/03-order-status-timeline.png)
 
-### Inventory adjustments and movements
+### Inventory ledger
 
-A product at its replenishment threshold, an adjustment form with a mandatory reason, and stock movements with before/after quantities and actor attribution. The populated form is a draft; it was not submitted for this capture.
+Low-stock signals, reasoned manual adjustments and before/after quantities.
 
-![Low-stock inventory detail with an adjustment draft and audited movements](docs/screenshots/04-inventory-stock-movements.png)
+![Inventory ledger](docs/screenshots/04-inventory-stock-movements.png)
 
-### Catalog availability
+### Stock availability
 
-Apparel products with size/color labels, current stock, availability badges, low-stock alerts and out-of-stock status.
+Available, low-stock and out-of-stock catalog items.
 
-![Apparel catalog showing available, low-stock and out-of-stock products](docs/screenshots/05-catalog-stock-availability.png)
+![Stock availability](docs/screenshots/05-catalog-stock-availability.png)
 
-### AI-assisted order drafting and stock review
+### Preview order drafts
 
-A free-text request resolves against the real catalog and current database prices. Deterministic validation accepts the available T-shirts and flags five requested hoodies against only two in stock, keeping checkout disabled until the warning is corrected. The assistant only returns a reviewable draft: it cannot write orders or reserve stock; those mutations remain in the existing transactional checkout. Captured with the local fallback parser, without an external AI API key.
+Local deterministic parsing, a 400-character scope guard and stock warnings before checkout. No provider calls or direct writes.
 
-![AI order draft showing a valid catalog item, an insufficient-stock warning and checkout blocked pending review](docs/screenshots/05-ai-order-drafting.png)
+![Preview order drafts](docs/screenshots/05-ai-order-drafting.png)
 
-### Operational reports and exports
+### Operational reports
 
-Operational KPIs based on historical order prices, product revenue and stock-turnover comparisons, and Admin/Operador-protected CSV/XLSX exports. Captured against the local API with fictional data at 90% page zoom to show the KPI cards, comparisons and download controls together (1440 × 1080, device scale factor 1).
+Dynamic session KPIs, product comparisons and real CSV/XLSX downloads. Calculation details are available on demand.
 
-![Operational reporting dashboard with sales KPIs, product comparison bars, order-state summary and CSV/XLSX export controls](docs/screenshots/06-operational-reports.png)
+![Operational reports](docs/screenshots/06-operational-reports.png)
 
-### Checkout Pro and payment receipts
+### Simulated checkout
 
-A pending order with a prepared simulated Checkout Pro flow, payment-status badge, signed-notification simulation and authenticated PDF download. Automatic confirmation requires server-side HMAC-SHA256 verification plus payment reverse-fetch; the screenshot is taken before simulated approval so all payment actions remain visible. Pending and credited commercial, non-fiscal receipts were downloaded and verified against the local API without real payment credentials.
+A pending payment with simulation controls. Actual server HMAC/reverse-fetch behavior is tested separately.
 
-![Pending order showing simulated Mercado Pago checkout, webhook approval action, payment badge and PDF receipt download](docs/screenshots/07-payments-and-receipts.png)
+![Simulated checkout](docs/screenshots/07-payments-and-receipts.png)
 
-### Optional dark theme
+### Approved simulation and PDF
 
-![Operational reporting in the persisted dark theme](docs/screenshots/08-dark-operational-reports.png)
+Approval updates the order and unlocks a downloadable, client-generated non-fiscal PDF receipt. No real charge.
 
-![AI copilot with catalog validation and stock warnings in the dark theme](docs/screenshots/09-dark-ai-copilot.png)
+![Approved simulation and PDF](docs/screenshots/10-approved-payment-and-receipt.png)
+
+### Dark operational reports
+
+The same neutral, high-contrast reporting interface in dark mode.
+
+![Dark operational reports](docs/screenshots/08-dark-operational-reports.png)
+
+### Dark Preview assistant
+
+Preview notice and reviewed stock warnings remain readable in dark mode.
+
+![Dark Preview assistant](docs/screenshots/09-dark-ai-copilot.png)
 
 ## Getting Started
 
@@ -626,3 +638,13 @@ API state values remain `Pendiente`, `Confirmado`, `EnPreparacion`, `Enviado`, `
 [Default-safe external services, offline operation and hosting limits / Proveedores externos, ejecución offline y límites de hosting](FINOPS.md).
 
 Explicit billing opt-in / Habilitación explícita de consumo: `AiAssistant__EnableExternalProvider=true` (LLM), `MercadoPago__EnableExternalProvider=true` (payments/pagos). Defaults: false; never enable in CI.
+
+## Operational UI and static interactive showcase
+
+The public [browser demo](https://nicolas-giron-comerciopedidos-demo.nicogiron09.chatgpt.site/) runs the same React screens with an explicitly enabled, in-memory Axios adapter. It never contacts the API, OpenAI, Mercado Pago, OIDC or a webhook receiver. Reload resets fictional session data. The standard API build retains authentication and never silently falls back to demo data on errors.
+
+Try stock-aware creation/cancellation, Preview drafts with the 400-character scope guard, dynamic KPIs and real CSV/XLSX downloads, simulated Checkout Pro approval and a downloadable non-fiscal PDF receipt. These are client-side simulations, not evidence that SQL transactions or payment verification execute in a static host. The backend retains all 209 tests and the FINOPS.md opt-in policies.
+
+The gallery has been regenerated at **1440×1080, scale 1**, using this browser-only scenario. Flat 1px borders, 6px corners, tabular values and neutral light/dark surfaces replace elevation and decorative copy. See [showcase setup and deployment](docs/SHOWCASE.md) and [capture provenance](docs/screenshots/README.md).
+
+`.github/workflows/showcase.yml` builds and tests the static showcase on PRs, and deploys GitHub Pages only from main after merge. Repository Pages is configured for GitHub Actions. The existing Sites URL is published separately from tested source; a GitHub push does not automatically update that hosting account. Both outputs are static and require no paid provider.

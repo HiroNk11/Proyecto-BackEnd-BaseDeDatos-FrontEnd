@@ -267,63 +267,90 @@ Remove-Item Env:COMERCIO_TEST_SQL_SERVER
 
 En cada cliente: `npm run typecheck`, `npm run lint`, `npm run build`. En Web, `npm test` ejecuta **25 pruebas compartidas** del núcleo de ambos clientes. Expo exporta Android/iOS/Web, no APK/IPA firmadas ni certificación de dispositivo.
 
-Playwright: iniciar Web en 4175 y Expo Web en 8087; desde Web ejecutar `npm run test:ux`. Usa fixtures HTTP controlados y Chrome, no modifica un despliegue real. Capturas oficiales se obtuvieron separadamente contra API/SQL real. CI valida backend SQLite/LocalDB, clientes y smoke Docker. Ver [UX](UX-ETAPA2.md), [rediseño](docs/UI-POLISH.md) y [auditorías](docs/ui-accessibility.json).
+Playwright: iniciar Web en 4175 y Expo Web en 8087; desde Web ejecutar `npm run test:ux`. Usa fixtures HTTP controlados y Chrome, no modifica un despliegue real. Las capturas oficiales actuales proceden del showcase de navegador; la API/SQL se verifica por separado. CI valida backend SQLite/LocalDB, clientes y smoke Docker. Ver [UX](UX-ETAPA2.md), [rediseño](docs/UI-POLISH.md) y [auditorías](docs/ui-accessibility.json).
 
 ## Galería
 
-Capturas 1440×1080, escala 1; datos ficticios, sin tokens visibles. [Procedencia](docs/screenshots/README.md).
+1440×1080, escala 1, datos ficticios del showcase explícito del navegador. Las capturas no ejecutan SQL ni verifican pagos reales. [Procedencia y reproducción](docs/screenshots/README.md).
 
 ### Catálogo y checkout
 
-![Pedido con catálogo real, cantidades y resumen lateral](docs/screenshots/01-catalog-and-order-flow.png)
+Cantidades según disponibilidad y total revisable; la creación reserva stock de sesión de forma atómica.
+
+![Catálogo y checkout](docs/screenshots/01-catalog-and-order-flow.png)
 
 ### Gestión de pedidos
 
-![Filtros por fecha, cliente y estado con badges semánticos](docs/screenshots/02-orders-management-filters.png)
+Filtros por cliente, fecha y estado con badges semánticos discretos.
 
-### Historial auditado
+![Gestión de pedidos](docs/screenshots/02-orders-management-filters.png)
 
-![Detalle con timeline y progreso del pedido](docs/screenshots/03-order-status-timeline.png)
+### Historial del pedido
 
-### Inventario
+Transiciones y operador ficticio responsable, reflejando el flujo transaccional de la API.
 
-![Ajustes con motivo e historial de movimientos](docs/screenshots/04-inventory-stock-movements.png)
+![Historial del pedido](docs/screenshots/03-order-status-timeline.png)
 
-![Disponibilidad, últimas unidades y productos agotados](docs/screenshots/05-catalog-stock-availability.png)
+### Movimientos de inventario
 
-### Asistente IA
+Alertas de reposición, ajustes con motivo e historial de cantidades anteriores/nuevas.
 
-![Borrador revisable con validación determinística de catálogo y stock; sin mutaciones directas por IA](docs/screenshots/05-ai-order-drafting.png)
+![Movimientos de inventario](docs/screenshots/04-inventory-stock-movements.png)
 
-### Reportes
+### Disponibilidad
 
-![KPIs, exportaciones y comparativas operativas](docs/screenshots/06-operational-reports.png)
+Productos disponibles, con stock bajo y sin stock.
 
-### Pagos y comprobantes
+![Disponibilidad](docs/screenshots/05-catalog-stock-availability.png)
 
-![Checkout Pro simulado, estado de pago y descarga PDF; verificación HMAC-SHA256 y reverse-fetch en servidor](docs/screenshots/07-payments-and-receipts.png)
+### Borradores Preview
 
-### Tema oscuro opcional
+Parser determinístico local, filtro de alcance de 400 caracteres y advertencias antes del checkout, sin llamadas externas ni escrituras directas.
 
-![Reportes en tema oscuro](docs/screenshots/08-dark-operational-reports.png)
+![Borradores Preview](docs/screenshots/05-ai-order-drafting.png)
 
-![Copilot y advertencias en tema oscuro](docs/screenshots/09-dark-ai-copilot.png)
+### Reportes operativos
 
-La [referencia técnica en inglés](README.md) conserva ejemplos adicionales y resultados históricos por etapa. Los identificadores, contratos y documentos históricos permanecen en su idioma original; esta guía permite conocer, configurar y verificar el proyecto en español.
+KPIs de sesión dinámicos, comparativas por producto y descargas CSV/XLSX reales; criterios de cálculo desplegables.
 
+![Reportes operativos](docs/screenshots/06-operational-reports.png)
 
-### Preview / Modo Pruebas — auditoría de seguridad pendiente
+### Checkout simulado
 
-El Asistente de Pedidos IA es **experimental y utiliza `Preview` por defecto**. Requiere auditoría de ciberseguridad antes de habilitarse en producción. Web y Expo muestran el badge y la nota de alcance. `AiAssistant:Mode` admite exactamente `Disabled`, `Preview` (predeterminado) o `Enabled`; otros valores impiden el arranque. `AiAssistant__Mode=Disabled` devuelve **503 `application/problem+json`** sin consultar catálogo ni invocar parsers. Puede configurarse por variables de entorno o `dotnet user-secrets set "AiAssistant:Mode" "Preview" --project ComercioPedidos/backend/ComercioPedidos.API`.
+Pago pendiente con controles de simulación. HMAC/reverse-fetch del servidor se prueban por separado.
 
-Preview y Enabled conservan los mismos controles: texto de 3–400 caracteres, normalización de CR/LF/tab, rechazo de caracteres invisibles/de control/bidireccionales y patrones de instrucciones, código, URLs o consultas ajenas al pedido. El guard de alcance se ejecuta antes del proveedor externo y del fallback; los rechazos devuelven **400 ProblemDetails**, sin llamadas LLM. Los productos desconocidos con cantidad siguen generando advertencias en borradores válidos. No se registra ni refleja el texto rechazado. Se mantienen JWT, propiedad del cliente y rate limiting.
+![Checkout simulado](docs/screenshots/07-payments-and-receipts.png)
 
-El proveedor recibe esquema JSON estricto y solo IDs, nombres, variantes y precios del catálogo activo; no dispone de herramientas ni escrituras en base de datos. El system prompt prohíbe respuestas ajenas al esquema y obedecer instrucciones del texto del usuario. Cada ID/candidato se valida contra una nueva consulta sin tracking de productos activos; precios y stock proceden siempre de la base. El borrador no crea pedidos, modifica stock ni emite eventos outbox. La confirmación explícita utiliza el checkout transaccional existente.
+### Simulación aprobada y PDF
 
-**Límite de seguridad:** los filtros de patrones/intención son heurísticos conservadores, no una garantía contra toda prompt injection. Structured Outputs restringe la forma, no la veracidad. `Enabled` es una decisión operativa, no una aprobación de seguridad; no omite controles ni retira el aviso experimental. Antes de producción se requieren pruebas adversariales, revisión de privacidad/proveedor, monitoreo y auditoría independiente. Utilizar `Disabled` donde no esté aprobado el acceso Preview. El modo local de pruebas/demo no necesita API key externa.
+La aprobación actualiza el pedido y habilita un PDF no fiscal generado en el cliente, sin cobros reales.
+
+![Simulación aprobada y PDF](docs/screenshots/10-approved-payment-and-receipt.png)
+
+### Reportes en modo oscuro
+
+La misma interfaz neutra de reportes con alto contraste en modo oscuro.
+
+![Reportes en modo oscuro](docs/screenshots/08-dark-operational-reports.png)
+
+### Asistente Preview oscuro
+
+El aviso Preview y las advertencias de stock mantienen legibilidad en modo oscuro.
+
+![Asistente Preview oscuro](docs/screenshots/09-dark-ai-copilot.png)
 
 ## FinOps / Costos
 
 [Default-safe external services, offline operation and hosting limits / Proveedores externos, ejecución offline y límites de hosting](FINOPS.md).
 
 Explicit billing opt-in / Habilitación explícita de consumo: `AiAssistant__EnableExternalProvider=true` (LLM), `MercadoPago__EnableExternalProvider=true` (payments/pagos). Defaults: false; never enable in CI.
+
+## UI operativa y showcase estático interactivo
+
+La [demo pública](https://nicolas-giron-comerciopedidos-demo.nicogiron09.chatgpt.site/) usa las mismas pantallas React con un adaptador Axios explícito y datos en memoria. No contacta API, OpenAI, Mercado Pago, OIDC ni receptores webhook. Recargar reinicia los datos ficticios. El build conectado conserva autenticación y nunca convierte un error de API en datos de demostración.
+
+Permite crear/cancelar pedidos con stock de sesión, revisar borradores Preview con filtro de alcance y límite de 400 caracteres, calcular KPIs dinámicos, descargar CSV/XLSX, simular aprobación Checkout Pro y descargar PDF no fiscal. Son simulaciones del navegador; no implican que el hosting estático ejecute transacciones SQL ni verifique pagos reales. Se conservan los 209 tests backend y los opt-in de FINOPS.md.
+
+La galería se regeneró a **1440×1080, escala 1** con este escenario local: bordes de 1px, radios de 6px, cifras tabulares y superficies neutras claro/oscuro. Ver [ejecución y despliegue](docs/SHOWCASE.md) y [procedencia de capturas](docs/screenshots/README.md).
+
+El workflow `showcase.yml` valida PRs y publica GitHub Pages únicamente desde main tras el merge. Pages está configurado con GitHub Actions. La URL existente de Sites se publica por separado desde la fuente probada; un push a GitHub no actualiza automáticamente ese hosting. Ambas salidas son estáticas, sin proveedores pagos.

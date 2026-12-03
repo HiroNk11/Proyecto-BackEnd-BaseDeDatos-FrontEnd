@@ -11,6 +11,7 @@ import "./styles/layout.css";
 import "./styles/ui.css";
 import "./styles/etapa2.css";
 import "./styles/polish.css";
+import "./styles/operations.css";
 
 function App() {
   return (

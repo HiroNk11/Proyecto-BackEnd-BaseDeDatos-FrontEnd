@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   tarjeta: {
     padding: 18,
     gap: 10,
-    borderRadius: 14,
+    borderRadius: ui.radius,
     backgroundColor: ui.surface,
     borderWidth: 1,
     borderColor: ui.line,
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
   tipo: {
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 8,
+    borderRadius: ui.radius,
     overflow: "hidden",
     fontSize: 12,
     fontWeight: "600",
@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderRadius: 8,
+    borderRadius: ui.radius,
     backgroundColor: ui.accent,
   },
   botonTexto: {
@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
   error: {
     padding: 14,
     gap: 10,
-    borderRadius: 10,
+    borderRadius: ui.radius,
     backgroundColor: ui.dangerBg,
   },
   errorTexto: {

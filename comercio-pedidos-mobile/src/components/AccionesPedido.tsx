@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   boton: {
     paddingHorizontal: 14,
     paddingVertical: 12,
-    borderRadius: 8,
+    borderRadius: ui.radius,
     backgroundColor: ui.accent,
   },
   peligro: {
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   confirmacion: {
     padding: 12,
     gap: 12,
-    borderRadius: 10,
+    borderRadius: ui.radius,
     backgroundColor: ui.surfaceMuted,
   },
   texto: {

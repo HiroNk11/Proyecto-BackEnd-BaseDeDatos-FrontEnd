@@ -4,7 +4,7 @@
 
 An API key alone previously selected OpenAI or the payment gateway. External LLM and payment access now each require EnableExternalProvider=true; both default false. Compose explicitly sets both false and does not forward ambient OPENAI_API_KEY. AI Preview/scope controls from PR #29 remain intact. Mercado Pago defaults to simulation and UseSandbox=true; APP_USR credentials and live checkout are rejected outside Production. Outbox dispatch is disabled by default. SQL, storage and Compose services are local. The production Compose example requires your explicitly configured OIDC issuer; local deterministic drafts/tests do not require an external identity service.
 
-AiAssistant__EnableExternalProvider=true and MercadoPago__EnableExternalProvider=true are separate server-only opt-ins. Production payment credentials require an actual Production host; the host overwrites the environment marker after binding. New integration tests demonstrate that ambient keys cannot initiate outbound calls. This PR is stacked on #29 and should follow it.
+AiAssistant__EnableExternalProvider=true and MercadoPago__EnableExternalProvider=true are separate server-only opt-ins. Production payment credentials require an actual Production host; the host overwrites the environment marker after binding. New integration tests demonstrate that ambient keys cannot initiate outbound calls. Preview controls from merged PR #29 remain mandatory; the browser showcase has no external-provider implementation.
 
 ### CI, storage and billing boundaries
 

@@ -53,7 +53,7 @@ export default function ResourceState({
 const s = StyleSheet.create({
   box: {
     padding: 22,
-    borderRadius: 12,
+    borderRadius: ui.radius,
     borderWidth: 1,
     borderColor: ui.line,
     backgroundColor: ui.surface,
